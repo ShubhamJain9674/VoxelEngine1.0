@@ -9,7 +9,7 @@ Voxel::Voxel()
 
 bool Voxel::Init()
 {
-	GLCall((1, &_VAO));
+	GLCall(glGenVertexArrays(1, &_VAO));
 	GLCall(glBindVertexArray(_VAO));
 
 	GLCall(glGenBuffers(1, &_IBO));
@@ -148,4 +148,135 @@ const BlockTexture& BlockDataManager::GetTextures(BlockType type)
 
 	return _textures[Index(type)];
 }
+
+
+
+
+inline void Chunk::GetCoordFromPos(int block,int& x,int& y,int& z)
+{
+	z = block / (_chunkLength * _chunkBreadth);
+	y = (block % (_chunkLength * _chunkBreadth)) / _chunkLength;
+	x = block % _chunkLength;
+}
+
+inline int Chunk::GetPosFromCoord(int x, int y, int z)
+{
+	return (z * _chunkLength * _chunkBreadth) + (y * _chunkLength) + x;
+}
+
+/*
+*Helper function. quick check if its air or out of bound.
+*/
+inline bool Chunk::IsAir(int x, int y, int z)
+{
+	if (x  < 0 || y < 0 || z < 0)
+	{
+		return true; //chunk boundary.
+	}
+
+	if (x >= _chunkLength || y >= _chunkBreadth || z >= _chunkHeight)
+	{
+		return true; //chunk upper boundary.
+	}
+	
+	int index = GetPosFromCoord(x, y, z);
+	return _chunkData[index] == BlockType::AIR;
+}
+
+
+void Chunk::AddExposedFaceData(int x, int y, int z)
+{
+	if (IsAir(x-1,y,z))
+	{
+		AddLeftFaceData(x, y, z);
+	}
+	
+
+	if (IsAir(x + 1, y, z))
+	{
+		AddRightFaceData(x, y, z);
+	}
+
+	if (IsAir(x, y - 1, z))
+	{
+		AddBackFaceData(x, y, z);
+	}
+
+	if (IsAir(x, y + 1, z))
+	{
+		AddFrontFaceData(x, y, z);
+	}
+
+	if (IsAir(x, y, z - 1))
+	{
+		AddBottomFaceData(x, y, z);
+	}
+	if (IsAir(x, y + 1, z + 1))
+	{
+		AddTopFaceData(x, y, z);
+	}
+}
+
+
+
+
+//TODO :-
+void Chunk::AddFrontFaceData(int x, int y, int z)
+{
+}
+
+void Chunk::AddBackFaceData(int x, int y, int z)
+{
+}
+
+void Chunk::AddLeftFaceData(int x, int y, int z)
+{
+}
+
+void Chunk::AddRightFaceData(int x, int y, int z)
+{
+}
+
+void Chunk::AddTopFaceData(int x, int y, int z)
+{
+}
+
+void Chunk::AddBottomFaceData(int x, int y, int z)
+{
+}
+
+/*
+* From the block data in the chunk.
+* It calculates what all faces are exposed (no neighbor).
+* Generates a geometry of required points.
+* Fills up the vertices and indices array.
+*/
+void Chunk::GenerateGeometry()
+{
+	for (int z = 0; z < _chunkHeight; z++)
+	{
+		for (int y = 0; y < _chunkBreadth; y++)
+		{
+			for (int x = 0;x < _chunkLength; x++)
+			{
+				int index = GetPosFromCoord(x,y,z);
+				AddExposedFaceData(x,y,z);
+			}
+		}
+	}
+
+}
+
+Chunk::Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight)
+	:x(x),y(y),z(z),
+	_chunkLength(ChunkLength),
+	_chunkBreadth(ChunkBreadth),
+	_chunkHeight(ChunkHeight),
+	_chunkSize(CALC_CHUNK_SIZE(_chunkLength, _chunkBreadth, _chunkHeight))
+{
+
+}
+
+
+
 
