@@ -150,6 +150,16 @@ const BlockTexture& BlockDataManager::GetTextures(BlockType type)
 }
 
 
+Chunk::Chunk(int x, int y, int z, size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight)
+	:x(x), y(y), z(z),
+	_chunkLength(ChunkLength),
+	_chunkBreadth(ChunkBreadth),
+	_chunkHeight(ChunkHeight),
+	_chunkSize(CALC_CHUNK_SIZE(_chunkLength, _chunkBreadth, _chunkHeight))
+{
+
+}
+
 
 
 inline void Chunk::GetCoordFromPos(int block,int& x,int& y,int& z)
@@ -220,29 +230,134 @@ void Chunk::AddExposedFaceData(int x, int y, int z)
 
 
 
-//TODO :-
 void Chunk::AddFrontFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+			X    , Y, Z    , 0.0f, 0.0f,
+			X + 1, Y, Z    , 1.0f, 0.0f,
+			X + 1, Y, Z + 1, 1.0f, 1.0f,
+			X    , Y, Z + 1, 0.0f, 1.0f
+		});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+		});
+
+
 }
 
 void Chunk::AddBackFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+			X    , Y - 1, Z    , 0.0f, 0.0f,
+			X + 1, Y - 1, Z    , 1.0f, 0.0f,
+			X + 1, Y - 1, Z + 1, 1.0f, 1.0f,
+			X    , Y - 1, Z + 1, 0.0f, 1.0f
+		});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+		});
+
 }
 
 void Chunk::AddLeftFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+		X , Y - 1, Z    , 0.0f, 0.0f,			
+		X , Y    , Z    , 1.0f, 0.0f,
+		X , Y    , Z + 1, 1.0f, 1.0f,
+		X , Y - 1, Z + 1, 0.0f, 1.0f
+	});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+	});
 }
 
 void Chunk::AddRightFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+		X + 1, Y - 1, Z    , 0.0f, 0.0f,
+		X + 1, Y    , Z    , 1.0f, 0.0f,
+		X + 1, Y    , Z + 1, 1.0f, 1.0f,
+		X + 1, Y - 1, Z + 1, 0.0f, 1.0f
+		});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+		});
 }
 
 void Chunk::AddTopFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+		X    , Y    , Z + 1, 0.0f, 0.0f,
+		X + 1, Y    , Z + 1, 1.0f, 0.0f,
+		X + 1, Y - 1, Z + 1, 1.0f, 1.0f,
+		X    , Y - 1, Z + 1, 0.0f, 1.0f
+		});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+		});
+
 }
 
 void Chunk::AddBottomFaceData(int x, int y, int z)
 {
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
+
+	float X = static_cast<float>(x);
+	float Y = static_cast<float>(y);
+	float Z = static_cast<float>(z);
+
+	_vertices.insert(_vertices.end(), {
+		X    , Y    , Z , 0.0f, 0.0f,
+		X + 1, Y    , Z , 1.0f, 0.0f,
+		X + 1, Y - 1, Z , 1.0f, 1.0f,
+		X    , Y - 1, Z , 0.0f, 1.0f
+		});
+
+	_indices.insert(_indices.end(), {
+			index    ,index + 1,index + 3,
+			index + 3,index + 2,index + 1
+		});
 }
 
 /*
@@ -259,24 +374,13 @@ void Chunk::GenerateGeometry()
 		{
 			for (int x = 0;x < _chunkLength; x++)
 			{
-				int index = GetPosFromCoord(x,y,z);
+				//int index = GetPosFromCoord(x,y,z);
 				AddExposedFaceData(x,y,z);
 			}
 		}
 	}
 
 }
-
-Chunk::Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight)
-	:x(x),y(y),z(z),
-	_chunkLength(ChunkLength),
-	_chunkBreadth(ChunkBreadth),
-	_chunkHeight(ChunkHeight),
-	_chunkSize(CALC_CHUNK_SIZE(_chunkLength, _chunkBreadth, _chunkHeight))
-{
-
-}
-
 
 
 

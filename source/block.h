@@ -168,33 +168,14 @@ private:
 	int z{ 0 };
 
 	
-	//TODO : Think about how data is handled.
-	// you dont need all the vertices and indices since visible faces will be calculated.
-	// so memory footprint should be less.
-	// what is the theoritical limit.
-	// if not this is the limit.
-	// 
-	// There is also texture tiling issue of how you handle UV when you remove vertices.
-	
+	//TODO : preallocate _vertices,_indices to an estimated exposed faces to reduce realloc cost.
 
-	// no of blocks in a chunk * no of points in a block * data points( chunk coords(x,y,z),(u,v)) 	'
-	// front top left is (0,0,0).		  
-	// DEFAULT_CHUNK_SIZE * 8 * 6 should be the max theoritical size.
-	
-	
-	
-	
-	//float _vertices[DEFAULT_CHUNK_SIZE * 8 * 5];
+
 	std::vector<float> _vertices;
-
-	// no of blocks in a chunk * no of faces in a block  * indices in a triangle * no of triangle in a face.
-	//unsigned int _indices[DEFAULT_CHUNK_SIZE * 6 * 3 * 2];
 
 	std::vector<unsigned int> _indices;
 
 	std::vector<BlockType> _chunkData{ std::vector<BlockType>(_chunkSize, BlockType::AIR) };
-
-
 
 };
 
