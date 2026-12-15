@@ -139,6 +139,11 @@ public:
 	Chunk() {}
 	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight);
 
+	~Chunk();
+
+	void Init();
+	void Draw();
+
 protected:
 	
 	void GetCoordFromPos(int block, int& x, int& y, int& z);
@@ -157,15 +162,23 @@ protected:
 
 private:
 
+
+	uint32_t _VAO{ 0 };
+	uint32_t _VBO{ 0 };
+	uint32_t _IBO{ 0 };
+
+
+	// chunk data
+
 	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	size_t _chunkLength{ DEFAULT_CHUNK_LENGTH };
 	size_t _chunkBreadth{ DEFAULT_CHUNK_BREADTH };
 	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
 	
 
-	int x{ 0 };
-	int y{ 0 };
-	int z{ 0 };
+	int _x{ 0 };
+	int _y{ 0 };
+	int _z{ 0 };
 
 	
 	//TODO : preallocate _vertices,_indices to an estimated exposed faces to reduce realloc cost.

@@ -151,7 +151,7 @@ const BlockTexture& BlockDataManager::GetTextures(BlockType type)
 
 
 Chunk::Chunk(int x, int y, int z, size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight)
-	:x(x), y(y), z(z),
+	:_x(x), _y(y), _z(z),
 	_chunkLength(ChunkLength),
 	_chunkBreadth(ChunkBreadth),
 	_chunkHeight(ChunkHeight),
@@ -160,6 +160,84 @@ Chunk::Chunk(int x, int y, int z, size_t ChunkLength, size_t ChunkBreadth, size_
 
 }
 
+
+void Chunk::Init()
+{
+	GLCall(glGenVertexArrays(1, &_VAO));
+	GLCall(glBindVertexArray(_VAO));
+
+	GLCall(glGenBuffers(1, &_IBO));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
+
+	GLCall(glBufferData(
+		GL_ELEMENT_ARRAY_BUFFER,
+		_indices.size() * sizeof(_indices[0]),
+		_indices.data(),
+		GL_STATIC_DRAW
+	));
+
+	GLCall(glGenBuffers(1, &_VBO));
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, _VBO));
+	GLCall(glBufferData(
+		GL_ARRAY_BUFFER,
+		_vertices.size() * sizeof(_vertices[0]),
+		_vertices.data(),
+		GL_STATIC_DRAW
+	));
+
+	GLCall(glVertexAttribPointer(
+		0,
+		3,
+		GL_FLOAT,
+		GL_FALSE,
+		sizeof(_vertices[0]) * 5,
+		0
+	));
+
+	GLCall(glEnableVertexAttribArray(0));
+
+
+	GLCall(glVertexAttribPointer(
+		1,
+		2,
+		GL_FLOAT,
+		GL_FALSE,
+		sizeof(_vertices[0]) * 5,
+		(void*)(3 * sizeof(_vertices[0]))
+	));
+
+
+	GLCall(glEnableVertexAttribArray(1));
+
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, 0));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
+	GLCall(glBindVertexArray(0));
+
+
+}
+
+Chunk::~Chunk()
+{
+	GLCall(glDeleteVertexArrays(1, &_VAO));
+	GLCall(glDeleteBuffers(1, &_IBO));
+	GLCall(glDeleteBuffers(1, &_VBO));
+}
+
+
+void Chunk::Draw()
+{
+	GLCall(glBindVertexArray(_VAO));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
+	GLCall(glDrawElements(
+		GL_TRIANGLES,
+		_indices.size(),
+		GL_UNSIGNED_INT,
+		0
+	));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
+	GLCall(glBindVertexArray(0));
+	GLCall(glUseProgram(0));
+}
 
 
 inline void Chunk::GetCoordFromPos(int block,int& x,int& y,int& z)
