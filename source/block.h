@@ -81,16 +81,21 @@ public:
 	BlockDataManager();
 	~BlockDataManager();
 
-	void DrawBlock(RenderData& renderData,BlockType type, glm::vec3 pos);
-
 	const BlockTexture& GetTextures(BlockType type);
+	
+
+
+	//temp func
+	void DrawBlock(RenderData& renderData,BlockType type, glm::vec3 pos);
 
 private:
 	BlockTexture _textures[static_cast<size_t>(BlockType::COUNT)];
 
-
-	std::unique_ptr<Voxel> _voxel{ nullptr };
 	std::unique_ptr<Shader> _shader{ nullptr };
+
+	// TEMP
+	// just for testing
+	std::unique_ptr<Voxel> _voxel{ nullptr };
 
 };
 
@@ -106,22 +111,6 @@ private:
 *  if the geometry changes its marked dirty and regenerated later.
 */
 
-
-enum BlockFace : uint8_t
-{
-	BACK    = 1 << 0,
-	FRONT = 1 << 1,
-	LEFT   = 1 << 2,
-	RIGHT  = 1 << 3,
-	TOP     = 1 << 4,
-	BOTTOM   = 1 << 5
-};
-
-struct ExposedBlock 
-{
-	size_t  pos;
-	uint8_t exposedFaces{0};
-};
 
 #define DEFAULT_CHUNK_LENGTH 16   //x
 #define DEFAULT_CHUNK_BREADTH 16  //y
