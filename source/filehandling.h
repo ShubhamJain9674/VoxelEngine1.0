@@ -5,9 +5,9 @@
 #include <string>
 
 
-
 namespace FileManager
 {
+
 	std::string GetExecutablePath();
 
 	bool ReadShaderFile(const char* source, std::string& content);
@@ -17,4 +17,6 @@ namespace FileManager
 						int* bitDepth, int desiredNoOfChannels);
 
 	void FreeTexture(unsigned char* data);
+
+	
 }

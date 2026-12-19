@@ -26,9 +26,20 @@ private:
 	const char* _source;
 };
 
+
+// Decide if needs to be deprecated.
 struct BlockTexture 
 {
 	std::unique_ptr<Texture> top{nullptr};
 	std::unique_ptr<Texture> bottom{nullptr};
 	std::unique_ptr<Texture> side{nullptr};
+};
+
+
+// Texture ID in texure atlas.
+struct BlockTextureID
+{
+	uint8_t top{0};
+	uint8_t bottom{0};
+	uint8_t side{0};
 };

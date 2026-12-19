@@ -152,6 +152,8 @@ bool App::Init()
 
 
 
+    _testChunk = std::make_unique<Chunk>(0, 0, 0, 16, 16, 16, *t_blockDataManager);
+    _testChunk->Init();
     return true;
 }
 
@@ -201,8 +203,11 @@ void App::Render()
     _renderData.model = glm::mat4(1.0f);
     _renderData.view = _camera->CalculateViewMatrix();
 
+    t_blockDataManager->UseShader();
+    t_blockDataManager->UseTexture();
 
-    t_blockDataManager->DrawBlock(_renderData, BlockType::GRASS, glm::vec3(0.0f, 0.0f, -3.0f));
+    t_blockDataManager->UpdateUniformData(_renderData);
+    _testChunk->Draw();
 
     glfwSwapBuffers(_window);
 }

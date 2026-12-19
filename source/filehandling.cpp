@@ -106,3 +106,4 @@ void FileManager::FreeTexture(unsigned char* source)
         stbi_image_free(source);
     }
 }
+

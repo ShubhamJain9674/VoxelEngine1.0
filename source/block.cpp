@@ -91,32 +91,39 @@ constexpr size_t Index(BlockType type)
 BlockDataManager::BlockDataManager()
 	:_textures{}
 {
+	_textureAtlas = std::make_unique<Texture>("assets/textures/texture_atlas.png");
 	
-	// temp 
-	// later write a conf file parser and define locations/filename there
-	
-	// or dont be lazy and learn and create an atlas map.
-	_textures[Index(BlockType::GRASS)].bottom = std::make_unique<Texture>("assets/textures/dirt.png");
-	_textures[Index(BlockType::GRASS)].top = std::make_unique<Texture>("assets/textures/grass_block_top.png");
-	_textures[Index(BlockType::GRASS)].side = std::make_unique<Texture>("assets/textures/grass_block_side.png");
-
-
-	_textures[Index(BlockType::GRASS)].bottom->Load();
-	_textures[Index(BlockType::GRASS)].top->Load();
-	_textures[Index(BlockType::GRASS)].side->Load();
-
-
-	_voxel = std::make_unique<Voxel>();
-	_voxel->Init();
-
 	_shader = std::make_unique<Shader>("shaders/vertex.shader", "shaders/fragment.shader");
+	
+	
+	if (!_textureAtlas->Load())
+	{
+		// handle failed state.
+	}
+
+	//TODO :- 
+	// Need to flesh out Texture atlas data 
+	// load it through conf file.
+
+
+	// temp : filling out grass block.
+
+
+	_textures[static_cast<size_t>(BlockType::GRASS)].side = 54.0f / _atlasWidth;
+	_textures[static_cast<size_t>(BlockType::GRASS)].top = 72.0f / _atlasWidth;
+	_textures[static_cast<size_t>(BlockType::GRASS)].bottom = 36.0f / _atlasWidth;
+
 
 }
+
 
 BlockDataManager::~BlockDataManager()
 {
 }
 
+
+//Deprecated
+/*
 void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec3 pos)
 {
 	renderData.model = glm::translate(
@@ -136,8 +143,9 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 		_voxel->DrawVoxel();
 	}
 }
+*/
 
-const BlockTexture& BlockDataManager::GetTextures(BlockType type)
+const BlockTextureID& BlockDataManager::GetTextureID(BlockType type)const
 {
 
 	if (type == BlockType::COUNT)
@@ -149,12 +157,18 @@ const BlockTexture& BlockDataManager::GetTextures(BlockType type)
 	return _textures[Index(type)];
 }
 
+Chunk::Chunk(const BlockDataManager& BlockData)
+	:blockData(BlockData)
+{
+}
 
-Chunk::Chunk(int x, int y, int z, size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight)
+Chunk::Chunk(int x, int y, int z,
+			size_t ChunkLength, size_t ChunkBreadth,
+			size_t ChunkHeight,const BlockDataManager& BlockData)
 	:_x(x), _y(y), _z(z),
 	_chunkLength(ChunkLength),
 	_chunkBreadth(ChunkBreadth),
-	_chunkHeight(ChunkHeight),
+	_chunkHeight(ChunkHeight), blockData(BlockData),
 	_chunkSize(CALC_CHUNK_SIZE(_chunkLength, _chunkBreadth, _chunkHeight))
 {
 
@@ -310,17 +324,27 @@ void Chunk::AddExposedFaceData(int x, int y, int z)
 
 void Chunk::AddFrontFaceData(int x, int y, int z)
 {
-	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
 
+
+	uint32_t index = static_cast<uint32_t>(_vertices.size() / 5);
 	float X = static_cast<float>(x);
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
 
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetSideUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
 	_vertices.insert(_vertices.end(), {
-			X    , Y, Z    , 0.0f, 0.0f,
-			X + 1, Y, Z    , 1.0f, 0.0f,
-			X + 1, Y, Z + 1, 1.0f, 1.0f,
-			X    , Y, Z + 1, 0.0f, 1.0f
+			X    , Y, Z    , U_LOWER, V_LOWER,
+			X + 1, Y, Z    , U_UPPER, V_LOWER,
+			X + 1, Y, Z + 1, U_UPPER, V_UPPER,
+			X    , Y, Z + 1, U_LOWER, V_UPPER
 		});
 
 	_indices.insert(_indices.end(), {
@@ -339,11 +363,20 @@ void Chunk::AddBackFaceData(int x, int y, int z)
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
 
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetSideUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
 	_vertices.insert(_vertices.end(), {
-			X    , Y - 1, Z    , 0.0f, 0.0f,
-			X + 1, Y - 1, Z    , 1.0f, 0.0f,
-			X + 1, Y - 1, Z + 1, 1.0f, 1.0f,
-			X    , Y - 1, Z + 1, 0.0f, 1.0f
+			X    , Y - 1, Z    , U_LOWER, V_LOWER,
+			X + 1, Y - 1, Z    , U_UPPER, V_LOWER,
+			X + 1, Y - 1, Z + 1, U_UPPER, V_UPPER,
+			X    , Y - 1, Z + 1, U_LOWER, V_UPPER
 		});
 
 	_indices.insert(_indices.end(), {
@@ -361,11 +394,20 @@ void Chunk::AddLeftFaceData(int x, int y, int z)
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
 
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetSideUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
 	_vertices.insert(_vertices.end(), {
-		X , Y - 1, Z    , 0.0f, 0.0f,			
-		X , Y    , Z    , 1.0f, 0.0f,
-		X , Y    , Z + 1, 1.0f, 1.0f,
-		X , Y - 1, Z + 1, 0.0f, 1.0f
+		X , Y - 1, Z    , U_LOWER, V_LOWER,			
+		X , Y    , Z    , U_UPPER, V_LOWER,
+		X , Y    , Z + 1, U_UPPER, V_UPPER,
+		X , Y - 1, Z + 1, U_LOWER, V_UPPER
 	});
 
 	_indices.insert(_indices.end(), {
@@ -381,6 +423,23 @@ void Chunk::AddRightFaceData(int x, int y, int z)
 	float X = static_cast<float>(x);
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
+
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetSideUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
+	_vertices.insert(_vertices.end(), {
+		X , Y - 1, Z    , U_LOWER, V_LOWER,
+		X , Y    , Z    , U_UPPER, V_LOWER,
+		X , Y    , Z + 1, U_UPPER, V_UPPER,
+		X , Y - 1, Z + 1, U_LOWER, V_UPPER
+		});
+
 
 	_vertices.insert(_vertices.end(), {
 		X + 1, Y - 1, Z    , 0.0f, 0.0f,
@@ -403,11 +462,20 @@ void Chunk::AddTopFaceData(int x, int y, int z)
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
 
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetTopUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
 	_vertices.insert(_vertices.end(), {
-		X    , Y    , Z + 1, 0.0f, 0.0f,
-		X + 1, Y    , Z + 1, 1.0f, 0.0f,
-		X + 1, Y - 1, Z + 1, 1.0f, 1.0f,
-		X    , Y - 1, Z + 1, 0.0f, 1.0f
+		X    , Y    , Z + 1, U_LOWER, V_LOWER,
+		X + 1, Y    , Z + 1, U_LOWER, V_LOWER,
+		X + 1, Y - 1, Z + 1, V_UPPER, V_UPPER,
+		X    , Y - 1, Z + 1, V_LOWER, V_UPPER
 		});
 
 	_indices.insert(_indices.end(), {
@@ -425,17 +493,65 @@ void Chunk::AddBottomFaceData(int x, int y, int z)
 	float Y = static_cast<float>(y);
 	float Z = static_cast<float>(z);
 
+	BlockType type = _chunkData[GetPosFromCoord(x, y, z)];
+	float U_LOWER;
+	float U_UPPER;
+	float V_LOWER;
+	float V_UPPER;
+
+	GetBottomUV(type, U_LOWER, U_UPPER, V_LOWER, V_UPPER);
+
 	_vertices.insert(_vertices.end(), {
-		X    , Y    , Z , 0.0f, 0.0f,
-		X + 1, Y    , Z , 1.0f, 0.0f,
-		X + 1, Y - 1, Z , 1.0f, 1.0f,
-		X    , Y - 1, Z , 0.0f, 1.0f
+		X    , Y    , Z , U_LOWER, V_LOWER,
+		X + 1, Y    , Z , U_LOWER, V_LOWER,
+		X + 1, Y - 1, Z , U_UPPER, V_UPPER,
+		X    , Y - 1, Z , U_LOWER, V_UPPER
 		});
 
 	_indices.insert(_indices.end(), {
 			index    ,index + 1,index + 3,
 			index + 3,index + 2,index + 1
 		});
+}
+
+void Chunk::GetSideUV(BlockType type,float& u_lower,
+					  float& u_upper,
+	                  float& v_lower,
+					  float& v_upper)
+{
+	// Refactor after DS changes.
+	BlockTextureID textureData = blockData.GetTextureID(type);
+
+	u_lower = textureData.side;
+	u_upper = textureData.side + ((blockData.GetAtlasWidth()) / blockData.GetTextureSize());
+	v_lower = 0;
+	v_upper = blockData.GetAtlasHeight() / blockData.GetTextureSize();
+	//......
+}
+
+void Chunk::GetTopUV(BlockType type, float& u_lower, float& u_upper, float& v_lower, float& v_upper)
+{
+	// Refactor after DS changes.
+	BlockTextureID textureData = blockData.GetTextureID(type);
+
+	u_lower = textureData.top;
+	u_upper = textureData.top + ((blockData.GetAtlasWidth()) / blockData.GetTextureSize());
+	v_lower = 0;
+	v_upper = blockData.GetAtlasHeight() / blockData.GetTextureSize();
+	//......
+}
+
+void Chunk::GetBottomUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper)
+{
+	// Refactor after DS changes.
+	BlockTextureID textureData = blockData.GetTextureID(type);
+
+	u_lower = textureData.bottom;
+	u_upper = textureData.bottom + ((blockData.GetAtlasWidth()) / blockData.GetTextureSize());
+	v_lower = 0;
+	v_upper = blockData.GetAtlasHeight() / blockData.GetTextureSize();
+	//......
+
 }
 
 /*
@@ -459,6 +575,8 @@ void Chunk::GenerateGeometry()
 	}
 
 }
+
+
 
 
 

@@ -86,9 +86,9 @@ private:
 
     std::unique_ptr<Camera> _camera{nullptr};
 
+    std::unique_ptr<Chunk> _testChunk;
     
-
-
+    
     // window Management : input
     // this assumes that there will be only one window for the application
     // that is the game window.

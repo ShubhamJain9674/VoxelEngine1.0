@@ -81,22 +81,46 @@ public:
 	BlockDataManager();
 	~BlockDataManager();
 
-	const BlockTexture& GetTextures(BlockType type);
-	
+
+	const BlockTextureID& GetTextureID(BlockType type)const;
 
 
-	//temp func
-	void DrawBlock(RenderData& renderData,BlockType type, glm::vec3 pos);
+
+	float GetAtlasWidth()const { return _atlasWidth; }
+	float GetAtlasHeight()const { return _atlasHeight; }
+	// this is assuming all texture are square of same dim .Doesnt make much sense.
+	// TODO : harden this .Load from config .change the Datastructure.
+	float GetTextureSize()const { return _textureSize; }
+
+	// Temp
+	void UseTexture()
+	{
+		_textureAtlas->Use();
+	}
+
+	void UseShader()
+	{
+		_shader->UseShader();
+	}
+
+	void UpdateUniformData(RenderData& renderData)
+	{
+		_shader->UpdateUniformData(renderData);
+	}
 
 private:
-	BlockTexture _textures[static_cast<size_t>(BlockType::COUNT)];
 
+	
+	float _atlasWidth = { 256.0f }; // TODO : Init it from config.
+	float _atlasHeight = { 16.0f }; // TODO : Init it from config.
+	float _textureSize{ 16.0f };    // TODO : Init it from config.
+
+	BlockTextureID _textures[static_cast<size_t>(BlockType::COUNT)];
+
+	std::unique_ptr<Texture> _textureAtlas{ nullptr };
+
+	// probably shift ownership to app.
 	std::unique_ptr<Shader> _shader{ nullptr };
-
-	// TEMP
-	// just for testing
-	std::unique_ptr<Voxel> _voxel{ nullptr };
-
 };
 
 
@@ -125,8 +149,8 @@ class Chunk
 public:
 	void GenerateGeometry();
 
-	Chunk() {}
-	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight);
+	Chunk(const BlockDataManager& BlockData);
+	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight, const BlockDataManager& BlockData);
 
 	~Chunk();
 
@@ -147,6 +171,12 @@ protected:
 	void AddRightFaceData(int x, int y, int z);
 	void AddTopFaceData(int x, int y, int z);
 	void AddBottomFaceData(int x, int y, int z);
+
+
+	void GetSideUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
+	void GetTopUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
+	void GetBottomUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
+
 
 
 private:
@@ -171,13 +201,13 @@ private:
 
 	
 	//TODO : preallocate _vertices,_indices to an estimated exposed faces to reduce realloc cost.
-
+	const BlockDataManager& blockData;
 
 	std::vector<float> _vertices;
 
 	std::vector<unsigned int> _indices;
 
-	std::vector<BlockType> _chunkData{ std::vector<BlockType>(_chunkSize, BlockType::AIR) };
+	std::vector<BlockType> _chunkData{ std::vector<BlockType>(_chunkSize, BlockType::GRASS) };
 
 };
 
