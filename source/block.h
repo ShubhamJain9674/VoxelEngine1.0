@@ -12,6 +12,10 @@
 
 
 
+class WorldDataGenerator;
+
+
+
 // since there will be only one type of block this class is just for encapsulation.
 // only one instance of Voxel should exist.
 class Voxel
@@ -182,8 +186,16 @@ public:
 	~Chunk();
 
 	void Init();
+
+	void DispatchData();
+	
+	void UpdateData(const WorldDataGenerator& WorldData,int ChunkX,int ChunkZ);
+
 	void Draw();
 
+	glm::vec3 GetWorldCoords() { return glm::vec3(_x, _y, _z); }
+
+	
 protected:
 	
 	void GetCoordFromPos(int block, int& x, int& y, int& z);
@@ -202,11 +214,15 @@ protected:
 
 private:
 
-
 	uint32_t _VAO{ 0 };
 	uint32_t _VBO{ 0 };
 	uint32_t _IBO{ 0 };
 
+
+
+	//opengl buffer capacity - Initialized in init.
+	size_t _vertexBufferCapacity{ 0 };
+	size_t _indexBufferCapacity{ 0 };
 
 	// chunk data
 
@@ -215,6 +231,7 @@ private:
 	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
 	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	
+
 
 	int _x{ 0 };
 	int _y{ 0 };
@@ -233,3 +250,65 @@ private:
 };
 
 
+
+
+/*
+* TODO :-
+*Chunk Manager
+* Stream chunkData
+* Game conf have settings number of chunks(n) to be loaded at a time.
+* Owns and mantains the n  chunks.Loads new chunk and unload old chunk.  
+* loading and unloading calculated based on player position and render distance.
+* Option for neighbouring chunk to check for geometry.
+*/
+
+
+
+
+class ChunkManager
+{
+
+public:
+	ChunkManager(const BlockDataManager& BlockData,const WorldDataGenerator& WorldData);
+
+	// Uses Chunk Coordinates.
+	void LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z);
+
+
+
+private:
+
+	using ChunkId = uint16_t;
+
+	const BlockDataManager& _blockData;
+	const WorldDataGenerator& _worldData;
+	std::vector<std::unique_ptr<Chunk>> _ChunkList;
+	
+	//ChunkId is the position of chunk in the ChunkList array.Therefore id starts from 0;
+	std::vector<ChunkId> _freeChunkList;
+	std::vector<ChunkId> _activeChunkList;
+
+	
+	// can be made config var:-
+	const int _renderDistanceInChunks{ 3 };
+	size_t _totalChunkCount{1};
+};
+
+
+
+class WorldDataGenerator
+{
+public:
+	WorldDataGenerator(const BlockDataManager& _blockData);
+
+	bool GetChunkData(int ChunkCoordX,
+		int ChunkCoordZ,
+		size_t ChunkSize,
+		std::vector<BlockId>& ChunkData)const;
+
+private:
+	const BlockDataManager& _blockData;
+
+
+
+};

@@ -1,5 +1,6 @@
 #include "block.h"
 #include "filehandling.h"
+#include <cassert>
 
 Voxel::Voxel()
 {
@@ -124,13 +125,13 @@ const BlockTextureID& BlockDataManager::GetTextureID(BlockId id) const
 	return BlockTextureID();
 }
 
-BlockId BlockDataManager::GetDefaultBlockID() const
+BlockId BlockDataManager::GetDefaultBlockID()const
 {
-	if (_blocks.find("DIRT") == _blocks.end())
+	if (_blocks.find("GRASS") == _blocks.end())
 	{
 		return 0;
 	}
-	return _blocks.at("DIRT");
+	return _blocks.at("GRASS");
 }
 
 
@@ -181,7 +182,7 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 Chunk::Chunk(const BlockDataManager& BlockData)
 	:blockData(BlockData)
 {
-	GenerateGeometry();
+	//GenerateGeometry(); [deprecated] To be explicitly called.
 }
 
 Chunk::Chunk(int x, int y, int z,
@@ -193,11 +194,11 @@ Chunk::Chunk(int x, int y, int z,
 	_chunkHeight(ChunkHeight), blockData(BlockData),
 	_chunkSize(CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight))
 {
-	//_chunkSize = CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight);
-	GenerateGeometry();
+	//GenerateGeometry(); [deprecated]To be explicitly called.
 }
 
-
+/*
+* [Deprecated]
 void Chunk::Init()
 {
 	GLCall(glGenVertexArrays(1, &_VAO));
@@ -253,6 +254,124 @@ void Chunk::Init()
 
 }
 
+*/
+
+
+/*
+* Allocate Buffers for The chunk
+* Naive Allocation method : for simplicity.
+* Later can be refactored to dynamically increasing buffer on demand
+*/
+void Chunk::Init()
+{
+	GLCall(glGenVertexArrays(1, &_VAO));
+	GLCall(glBindVertexArray(_VAO));
+
+	GLCall(glGenBuffers(1, &_IBO));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
+
+
+	const size_t theoriticalMaxFaces = (6ULL * _chunkLength * _chunkBreadth * _chunkHeight);
+	_vertexBufferCapacity = theoriticalMaxFaces * 4 * 5 * sizeof(float);
+	_indexBufferCapacity = theoriticalMaxFaces * 2 * 3 * sizeof(unsigned int);
+
+	GLCall(glBufferData(
+		GL_ELEMENT_ARRAY_BUFFER,
+		_indexBufferCapacity,
+		nullptr,
+		GL_DYNAMIC_DRAW
+	));
+
+	GLCall(glGenBuffers(1, &_VBO));
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, _VBO));
+	GLCall(glBufferData(
+		GL_ARRAY_BUFFER,
+		_vertexBufferCapacity,
+		nullptr,
+		GL_DYNAMIC_DRAW
+	));
+
+	GLCall(glVertexAttribPointer(
+		0,
+		3,
+		GL_FLOAT,
+		GL_FALSE,
+		5 * sizeof(float),
+		0
+	));
+
+	GLCall(glEnableVertexAttribArray(0));
+
+
+	GLCall(glVertexAttribPointer(
+		1,
+		2,
+		GL_FLOAT,
+		GL_FALSE,
+		sizeof(_vertices[0]) * 5,
+		(void*)(3 * sizeof(_vertices[0]))
+	));
+
+
+	GLCall(glEnableVertexAttribArray(1));
+
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, 0));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
+	GLCall(glBindVertexArray(0));
+}
+
+
+/*
+*Updates the Opengl Buffer data with the currently loaded values in vertices and indices.
+* To be called after loadingData and generating geometry.
+*/
+void Chunk::DispatchData()
+{
+	assert(_vertices.size() * sizeof(float) <= _vertexBufferCapacity);
+	assert(_indices.size() * sizeof(float) <= _indexBufferCapacity);
+
+	GLCall(glBindVertexArray(_VAO));
+
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, _VBO));
+
+	GLCall(glBufferSubData(
+		GL_ARRAY_BUFFER,
+		0,
+		_vertices.size() * sizeof(float),
+		_vertices.data()
+	));
+
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
+
+	GLCall(glBufferSubData(
+		GL_ELEMENT_ARRAY_BUFFER,
+		0,
+		_indices.size() * sizeof(unsigned int),
+		_indices.data()
+	));
+
+	GLCall(glBindVertexArray(0));
+
+
+	GLCall(glBindBuffer(GL_ARRAY_BUFFER, 0));
+	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
+}
+
+
+/*
+* Gets A different ChunkData from Generator
+* x,y passed are worldCoordinates.
+*/
+void Chunk::UpdateData(const WorldDataGenerator& WorldData, int ChunkX, int ChunkZ)
+{
+	if (!WorldData.GetChunkData(ChunkX, ChunkZ, _chunkSize, _chunkData))
+	{
+		std::cout << "Default Terrain Data was loaded!" << std::endl;
+	}
+}
+
+
+
 Chunk::~Chunk()
 {
 	GLCall(glDeleteVertexArrays(1, &_VAO));
@@ -263,6 +382,8 @@ Chunk::~Chunk()
 
 void Chunk::Draw()
 {
+	
+
 	GLCall(glBindVertexArray(_VAO));
 	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
 	GLCall(glDrawElements(
@@ -274,6 +395,7 @@ void Chunk::Draw()
 	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
 	GLCall(glBindVertexArray(0));
 	GLCall(glUseProgram(0));
+
 }
 
 
@@ -520,6 +642,9 @@ void Chunk::AddBottomFaceData(int x, int y, int z)
 */
 void Chunk::GenerateGeometry()
 {
+	_vertices.clear();
+	_indices.clear();
+
 	for (int z = 0; z < _chunkHeight; z++)
 	{
 		for (int y = 0; y < _chunkBreadth; y++)
@@ -535,6 +660,84 @@ void Chunk::GenerateGeometry()
 }
 
 
+
+
+ChunkManager::ChunkManager(const BlockDataManager& BlockData, const WorldDataGenerator& WorldData)
+	:_blockData(BlockData),_worldData(WorldData)
+{
+	_totalChunkCount = (2 * _renderDistanceInChunks - 1) * (2 * _renderDistanceInChunks - 1);
+
+	for (size_t i = 0; i < _totalChunkCount; ++i)
+	{
+		_ChunkList[i] = std::make_unique<Chunk>(BlockData);
+
+		_ChunkList[i]->Init();
+		_freeChunkList.push_back(i);
+	}
+
+	for (int x = -_renderDistanceInChunks + 1; x < _renderDistanceInChunks; x++)
+	{
+		for (int z = -_renderDistanceInChunks + 1; z < _renderDistanceInChunks; z++)
+		{
+			LoadChunk(0, 0, x, z);
+		}
+	}
+}
+
+void ChunkManager::LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z)
+{
+	// Get a chunk from free chunk list
+	ChunkId id = _freeChunkList.back();
+	
+	// ask world data generator for chunk data using chunk coord.
+	// get data and load data .
+	_ChunkList[id]->UpdateData(_worldData, X, Z);
+
+	// generate geometry.
+	_ChunkList[id]->GenerateGeometry();
+
+	// update gpu data.
+	_ChunkList[id]->DispatchData();
+	
+	// Remove From free List .Add to active List.
+
+	_freeChunkList.pop_back();
+	_activeChunkList.push_back(id);
+
+
+	//TODO
+	// Update Chunk's Local Coord.
+	
+
+	// later refactor code to AddToLoadList.
+	// Load x amount / frame.
+	// setup for smooth async loading.
+
+}
+
+
+
+// TODO:- 
+WorldDataGenerator::WorldDataGenerator(const BlockDataManager& BlockData)
+	:_blockData(BlockData)
+{
+
+
+}
+
+
+// TODO:-
+bool WorldDataGenerator::GetChunkData(
+						int ChunkCoordX,
+						int ChunkCoordZ,
+						size_t ChunkSize,
+						std::vector<BlockId>& ChunkData)const
+{
+	// temp:-
+	ChunkData = std::vector<BlockId>(ChunkSize, _blockData.GetDefaultBlockID());
+
+	return false;
+}
 
 
 

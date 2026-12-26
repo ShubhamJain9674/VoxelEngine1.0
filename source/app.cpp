@@ -152,8 +152,12 @@ bool App::Init()
 
 
 
-    _testChunk = std::make_unique<Chunk>(0, 0, 0, 16, 16, 16, *t_blockDataManager);
+    _testChunk = std::make_unique<Chunk>(0, 0, 0, 100, 2, 100, *t_blockDataManager);
     _testChunk->Init();
+    _testChunk->GenerateGeometry();
+    _testChunk->DispatchData();
+
+
     return true;
 }
 
@@ -203,11 +207,19 @@ void App::Render()
     _renderData.model = glm::mat4(1.0f);
     _renderData.view = _camera->CalculateViewMatrix();
 
+
+
     t_blockDataManager->UseShader();
     t_blockDataManager->UseTexture();
 
+    glm::vec3 chunkcoord = _testChunk->GetWorldCoords();
+    _renderData.model = glm::translate(_renderData.model, chunkcoord);
+
+
     t_blockDataManager->UpdateUniformData(_renderData);
+
     _testChunk->Draw();
+
 
     glfwSwapBuffers(_window);
 }

@@ -92,7 +92,7 @@ unsigned char* FileManager::LoadTexture(const char* source, int* width, int* hei
 
     const std::string pathString = filepath.string();
 
-
+    stbi_set_flip_vertically_on_load(true);
     unsigned char* texData = stbi_load(pathString.c_str(), width, height, bitDepth, desiredNoOfChannels);
 
     if (!texData)
