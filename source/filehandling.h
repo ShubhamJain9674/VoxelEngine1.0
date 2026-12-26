@@ -25,7 +25,7 @@ namespace FileManager
 	void LoadBlocksData(std::unordered_map<std::string,uint16_t>& BlockDataMap);
 
 	void LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>& 
-		TexDataMap);
+		TexDataMap,float& atlasWidth,float& atlasHeight);
 
 	void LoadBlockTextureMappingData(std::unordered_map<uint16_t, BlockTextureID>& BlockTextureMap,
 								const std::unordered_map<std::string, uint16_t>& blocks);

@@ -138,10 +138,10 @@ bool App::Init()
     // projection init.
 
     GLCall(glEnable(GL_DEPTH_TEST));
-    GLCall(glEnable(GL_CULL_FACE));
+    //GLCall(glEnable(GL_CULL_FACE));
 
     GLCall(glFrontFace(GL_CCW));
-    GLCall(glCullFace(GL_BACK));
+    //GLCall(glCullFace(GL_BACK));
     
     // learn projection math : https://www.songho.ca/opengl/gl_projectionmatrix.html
     _renderData.projection = glm::perspective(glm::radians(_fov),

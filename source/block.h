@@ -65,18 +65,8 @@ private:
 using BlockId = uint16_t;
 using TextureId = uint16_t;
 
-enum class BlockType : uint8_t
-{
-	AIR,
-	GRASS,
-	COUNT
-};
 
-struct Block
-{
-	BlockType type;
-	// other attrib
-};
+
 
 
 class BlockDataManager
@@ -86,13 +76,17 @@ public:
 	~BlockDataManager();
 
 
-	const BlockTextureID& GetTextureID(BlockType type)const;
+	const BlockTextureID& GetTextureID(BlockId id)const;
+
+	BlockId GetDefaultBlockID()const;
+
+	TextureUVBound GetTextureUVBound(TextureId textureId)const;
 
 	float GetAtlasWidth()const { return _atlasWidth; }
 	float GetAtlasHeight()const { return _atlasHeight; }
-	// this is assuming all texture are square of same dim .Doesnt make much sense.
-	// TODO : harden this .Load from config .change the Datastructure.
-	float GetTextureSize()const { return _textureSize; }
+
+
+	float GetTextureSize()const { return 16.0f; }
 
 	// Temp
 	void UseTexture()
@@ -110,15 +104,18 @@ public:
 		_shader->UpdateUniformData(renderData);
 	}
 
+
+public:
+	static const BlockId AIR{ 0 };
+
 private:
 
 
 private:
 
 	
-	float _atlasWidth = { 256.0f }; // TODO : Init it from config.
-	float _atlasHeight = { 16.0f }; // TODO : Init it from config.
-	float _textureSize{ 16.0f };    // TODO : Init it from config.
+	float _atlasWidth{ 1.0f };
+	float _atlasHeight{ 1.0f };
 
 
 	// Block Name : Block Id
@@ -133,10 +130,6 @@ private:
 	std::unordered_map<BlockId, BlockTextureID> _textureIdMap;
 
 	
-	// array of structure containing texture IDs for a block. 
-	BlockTextureID _textureIDList[static_cast<size_t>(BlockType::COUNT)];
-
-
 
 
 	std::unique_ptr<Texture> _textureAtlas{ nullptr };
@@ -170,6 +163,13 @@ constexpr size_t CalculateChunkSize(size_t x, size_t y, size_t z) { return x * y
 
 #define DEFAULT_CHUNK_SIZE CALC_CHUNK_SIZE(DEFAULT_CHUNK_LENGTH,DEFAULT_CHUNK_BREADTH,DEFAULT_CHUNK_HEIGHT)
 
+
+/*
+* +X -> RIGHT
+* +Y -> UP
+* +Z -> TOWARDS THE PLAYER
+*/
+
 class Chunk
 {
 
@@ -200,12 +200,6 @@ protected:
 	void AddBottomFaceData(int x, int y, int z);
 
 
-	void GetSideUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
-	void GetTopUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
-	void GetBottomUV(BlockType type,float& u_lower, float& u_upper, float& v_lower, float& v_upper);
-
-
-
 private:
 
 
@@ -234,7 +228,7 @@ private:
 
 	std::vector<unsigned int> _indices;
 
-	std::vector<BlockType> _chunkData{ std::vector<BlockType>(_chunkSize, BlockType::GRASS) };
+	std::vector<BlockId> _chunkData{ std::vector<BlockId>(_chunkSize, blockData.GetDefaultBlockID()) };
 
 };
 

@@ -158,13 +158,56 @@ void FileManager::LoadBlocksData(std::unordered_map<std::string, uint16_t>& Bloc
 }
 
 
+internal bool GetAtlasData(std::ifstream& file, float& atlasWidth, float& atlasHeight)
+{
+    std::string line;
+    while (std::getline(file,line))
+    {
+        
+        bool skipCond = (line.find('#') != std::string::npos) || line.empty();
 
+        if (skipCond)
+            continue;
+
+        if (line.find(':') != std::string::npos)
+        {
+            throw std::runtime_error("ERROR : Atlas data not at top in conf file.");
+            return false;
+        }
+
+
+        size_t separator = line.find('-');
+
+        std::string data = line.substr(separator + 1);
+        data.erase(0, data.find_first_not_of(" \t"));
+
+        size_t delimeterPos;
+        size_t start = 0;
+
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        atlasWidth = std::stof(data.substr(start, delimeterPos - start));
+
+        atlasHeight = std::stof(data.substr(delimeterPos + 1));
+
+        return true;
+
+    }
+
+    return false;
+}
 
 /*
 *Parses textures.conf file 
 *Parser is simple for a controlled setup and will fail if the conf file syntax is incorrect.
 */
-void FileManager::LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>& TexDataMap)
+void FileManager::LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>& TexDataMap,
+                                 float& atlasWidth, float& atlasHeight
+    )
 {
     const char* source = "assets/textures.conf";
 
@@ -184,13 +227,21 @@ void FileManager::LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>
 
     std::string line;
 
+    if (!GetAtlasData(file, atlasWidth, atlasHeight))
+    {
+        throw std::runtime_error("CONF FILE ERROR: Missing atlas data in assets / textures.conf");
+    }
+
+
     while (std::getline(file, line))
     {
+
         size_t separator = line.find(':');
 
         bool skipCond = (line.find('#') != std::string::npos) ||
                         line.empty() ||
-                        (separator == std::string::npos);
+                        (separator == std::string::npos)
+                        || line.find('-') != std::string::npos;
 
         if(skipCond)
             continue;

@@ -27,13 +27,6 @@ private:
 };
 
 
-// Decide if needs to be deprecated.
-struct BlockTexture 
-{
-	std::unique_ptr<Texture> top{nullptr};
-	std::unique_ptr<Texture> bottom{nullptr};
-	std::unique_ptr<Texture> side{nullptr};
-};
 
 
 // Texture ID in texure atlas.
@@ -53,4 +46,12 @@ struct BlockTextureData
 
 	float width{ 0.0f };
 	float height{ 0.0f };
+};
+
+struct TextureUVBound
+{
+	float lower_u{ 0.0f };
+	float upper_u{ 1.0f };
+	float lower_v{ 0.0f };
+	float upper_v{ 1.0f };
 };
