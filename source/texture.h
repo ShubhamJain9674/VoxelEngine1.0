@@ -39,7 +39,18 @@ struct BlockTexture
 // Texture ID in texure atlas.
 struct BlockTextureID
 {
-	uint8_t top{0};
-	uint8_t bottom{0};
-	uint8_t side{0};
+	uint16_t top{0};
+	uint16_t bottom{0};
+	uint16_t side{0};
+};
+
+
+struct BlockTextureData
+{
+	std::string name;
+	float coordx{ 0.0f };
+	float coordy{ 0.0f };
+
+	float width{ 0.0f };
+	float height{ 0.0f };
 };

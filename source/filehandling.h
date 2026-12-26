@@ -3,7 +3,10 @@
 
 #include <iostream>
 #include <string>
+#include <unordered_map>
 
+struct BlockTextureData;
+struct BlockTextureID;
 
 namespace FileManager
 {
@@ -18,5 +21,13 @@ namespace FileManager
 
 	void FreeTexture(unsigned char* data);
 
+
+	void LoadBlocksData(std::unordered_map<std::string,uint16_t>& BlockDataMap);
+
+	void LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>& 
+		TexDataMap);
+
+	void LoadBlockTextureMappingData(std::unordered_map<uint16_t, BlockTextureID>& BlockTextureMap,
+								const std::unordered_map<std::string, uint16_t>& blocks);
 	
 }

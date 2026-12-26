@@ -1,5 +1,5 @@
 #include "block.h"
-
+#include "filehandling.h"
 
 Voxel::Voxel()
 {
@@ -89,10 +89,13 @@ constexpr size_t Index(BlockType type)
 }
 
 BlockDataManager::BlockDataManager()
-	:_textures{}
+	:_textureIDList{}
 {
+
+	// Load Texture atlas.
 	_textureAtlas = std::make_unique<Texture>("assets/textures/texture_atlas.png");
 	
+	// Make Shader.
 	_shader = std::make_unique<Shader>("shaders/vertex.shader", "shaders/fragment.shader");
 	
 	
@@ -101,17 +104,9 @@ BlockDataManager::BlockDataManager()
 		// handle failed state.
 	}
 
-	//TODO :- 
-	// Need to flesh out Texture atlas data 
-	// load it through conf file.
-
-
-	// temp : filling out grass block.
-
-
-	_textures[static_cast<size_t>(BlockType::GRASS)].side = 54.0f / _atlasWidth;
-	_textures[static_cast<size_t>(BlockType::GRASS)].top = 72.0f / _atlasWidth;
-	_textures[static_cast<size_t>(BlockType::GRASS)].bottom = 36.0f / _atlasWidth;
+	FileManager::LoadBlocksData(_blocks);
+	FileManager::LoadTextureData(_textureDataMap);
+	FileManager::LoadBlockTextureMappingData(_textureIdMap,_blocks);
 
 
 }
@@ -145,17 +140,25 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 }
 */
 
+
+/*
+*Based on the block type returns a struct of texture IDs in texture atlas.
+*/
 const BlockTextureID& BlockDataManager::GetTextureID(BlockType type)const
 {
 
 	if (type == BlockType::COUNT)
 	{
 		// default texture
-		return _textures[0];
+		return _textureIDList[0];
 	}
 
-	return _textures[Index(type)];
+	return _textureIDList[Index(type)];
 }
+
+
+
+
 
 Chunk::Chunk(const BlockDataManager& BlockData)
 	:blockData(BlockData)

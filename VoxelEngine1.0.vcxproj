@@ -193,7 +193,6 @@ xcopy /y /e /i "$(SolutionDir)source\shaders" "$(OutDir)shaders"</Command>
     <ClCompile Include="source\utility.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="resource.h" />
     <ClInclude Include="source\app.h" />
     <ClInclude Include="source\block.h" />
     <ClInclude Include="source\camera.h" />
@@ -204,7 +203,9 @@ xcopy /y /e /i "$(SolutionDir)source\shaders" "$(OutDir)shaders"</Command>
     <ClInclude Include="source\utility.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="source\assets\texture.conf" />
+    <None Include="source\assets\blocks.conf" />
+    <None Include="source\assets\block_tex_map.conf" />
+    <None Include="source\assets\textures.conf" />
     <None Include="source\assets\texture_atlas.json" />
     <None Include="source\shaders\fragment.shader" />
     <None Include="source\shaders\vertex.shader" />

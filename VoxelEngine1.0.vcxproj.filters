@@ -68,9 +68,6 @@
     <ClInclude Include="source\texture.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="resource.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="source\shaders\vertex.shader">
@@ -79,10 +76,16 @@
     <None Include="source\shaders\fragment.shader">
       <Filter>shaders</Filter>
     </None>
-    <None Include="source\assets\texture.conf">
+    <None Include="source\assets\block_tex_map.conf">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="source\assets\texture_atlas.json">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="source\assets\blocks.conf">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="source\assets\textures.conf">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

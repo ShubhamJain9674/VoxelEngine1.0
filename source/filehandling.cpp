@@ -2,10 +2,16 @@
 
 #include <fstream>
 #include <filesystem>
+
 #include <windows.h>
+
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <STB/stb_image.h>
+
+
+#include "texture.h"
+
 
 namespace fs = std::filesystem;
 
@@ -105,5 +111,233 @@ void FileManager::FreeTexture(unsigned char* source)
     {
         stbi_image_free(source);
     }
+}
+
+void FileManager::LoadBlocksData(std::unordered_map<std::string, uint16_t>& BlockDataMap)
+{
+    const char* source = "assets/blocks.conf";
+    fs::path filepath = fs::absolute(GetExecutablePath()).parent_path();
+    filepath = filepath / source;
+
+    std::ifstream file(filepath);
+
+    if (!file.is_open())
+    {
+        std::cout << "CONF FILE ERROR : Failed to open : "
+            << source << std::endl;
+
+        throw std::runtime_error("CONF FILE ERROR : Failed to open assets/blocks.conf");
+    }
+
+    std::string line;
+
+    while (std::getline(file, line))
+    {
+        if (line.empty())
+        {
+            continue;
+        }
+
+        size_t separator = line.find(':');
+
+        if (separator == std::string::npos)
+            continue;
+
+        std::string name = line.substr(0,separator);
+        std::string id = line.substr(separator + 1);
+
+
+        name.erase(0, name.find_first_not_of(" \t"));
+        name.erase(name.find_last_not_of(" \t") + 1);
+
+        BlockDataMap[name] = static_cast<uint16_t>(std::stoi(id));
+    }
+    
+
+   
+}
+
+
+
+
+/*
+*Parses textures.conf file 
+*Parser is simple for a controlled setup and will fail if the conf file syntax is incorrect.
+*/
+void FileManager::LoadTextureData(std::unordered_map<uint16_t, BlockTextureData>& TexDataMap)
+{
+    const char* source = "assets/textures.conf";
+
+    fs::path filepath = fs::absolute(GetExecutablePath()).parent_path();
+    filepath = filepath / source;
+
+    std::ifstream file(filepath);
+
+    if (!file.is_open())
+    {
+        std::cout << "CONF FILE ERROR : Failed to open : "
+            << source << std::endl;
+
+        throw std::runtime_error("CONF FILE ERROR : Failed to open assets/textures.conf");
+    }
+
+
+    std::string line;
+
+    while (std::getline(file, line))
+    {
+        size_t separator = line.find(':');
+
+        bool skipCond = (line.find('#') != std::string::npos) ||
+                        line.empty() ||
+                        (separator == std::string::npos);
+
+        if(skipCond)
+            continue;
+
+        std::string id = line.substr(0, separator);
+        std::string data = line.substr(separator + 1);
+
+        size_t delimeterPos;
+        size_t start = 0;
+
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        std::string name = data.substr(start, delimeterPos - start);
+        name.erase(0, name.find_first_not_of(" \t"));
+        name.erase(name.find_last_not_of(" \t") + 1);
+
+        start = delimeterPos + 1;
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        std::string x = data.substr(start, delimeterPos - start);
+
+        start = delimeterPos + 1;
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        std::string y = data.substr(start, delimeterPos - start);
+
+        start = delimeterPos + 1;
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        std::string w = data.substr(start, delimeterPos - start);
+        start = delimeterPos + 1;
+
+
+        std::string h = data.substr(start);
+
+        TexDataMap[static_cast<uint16_t>(std::stoi(id))] = BlockTextureData{
+            name,
+            std::stof(x),
+            std::stof(y),
+            std::stof(w),
+            std::stof(h)
+        };
+
+
+
+    }
+
+
+}
+
+
+/*
+*Parses block_tex_map.conf file
+*Parser is simple for a controlled setup and will fail if the conf file syntax is incorrect.
+*Should be called after Loading textures.conf and blocks.conf.
+*/
+void FileManager::LoadBlockTextureMappingData(std::unordered_map<uint16_t, BlockTextureID>& BlockTextureMap,
+                                        const std::unordered_map<std::string, uint16_t>& blocks)
+{
+    const char* source = "assets/block_tex_map.conf";
+
+    fs::path filepath = fs::absolute(GetExecutablePath()).parent_path();
+    filepath = filepath / source;
+
+    std::ifstream file(filepath);
+
+    if (!file.is_open())
+    {
+        std::cout << "CONF FILE ERROR : Failed to open : "
+            << source << std::endl;
+
+        throw std::runtime_error("CONF FILE ERROR : Failed to open assets/block_tex_map.conf");
+    }
+
+
+    std::string line;
+
+    while (std::getline(file, line))
+    {
+        size_t separator = line.find(':');
+
+        bool skipCond = (line.find('#') != std::string::npos) ||
+            line.empty() ||
+            (separator == std::string::npos);
+
+        if (skipCond)
+            continue;
+        
+        std::string name = line.substr(0, separator);
+        std::string data = line.substr(separator + 1);
+
+        name.erase(0, name.find_first_not_of(" \t"));
+        name.erase(name.find_last_not_of(" \t") + 1);
+
+        if (blocks.find(name) == blocks.end())
+        {
+            throw std::runtime_error("Block not found in block list");
+        }
+        
+        uint16_t id = blocks.at(name);
+        
+        // clean any trailing whitespace in data
+        data.erase(0, name.find_first_not_of(" \t"));
+
+        // data processing:-
+        BlockTextureID TextureIds;
+        size_t delimeterPos;
+        size_t start = 0;
+
+        delimeterPos = data.find(',', start);
+
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        
+        TextureIds.top = static_cast<uint16_t>(std::stoi(data.substr(start, delimeterPos - start)));
+        start = delimeterPos + 1;
+
+        delimeterPos = data.find(',', start);
+
+        if (delimeterPos == std::string::npos)
+            throw std::runtime_error("Error in conf file : textures.conf");
+
+        TextureIds.side = static_cast<uint16_t>(std::stoi(data.substr(start, delimeterPos - start)));
+        start = delimeterPos + 1;
+
+        TextureIds.bottom = static_cast<uint16_t>(std::stoi(data.substr(start)));
+
+        BlockTextureMap[id] = TextureIds;
+    }
+
 }
 

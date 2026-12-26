@@ -61,6 +61,10 @@ private:
 };
 
 
+//TODO: replace BlockType with BlockId;
+using BlockId = uint16_t;
+using TextureId = uint16_t;
+
 enum class BlockType : uint8_t
 {
 	AIR,
@@ -83,8 +87,6 @@ public:
 
 
 	const BlockTextureID& GetTextureID(BlockType type)const;
-
-
 
 	float GetAtlasWidth()const { return _atlasWidth; }
 	float GetAtlasHeight()const { return _atlasHeight; }
@@ -110,17 +112,39 @@ public:
 
 private:
 
+
+private:
+
 	
 	float _atlasWidth = { 256.0f }; // TODO : Init it from config.
 	float _atlasHeight = { 16.0f }; // TODO : Init it from config.
 	float _textureSize{ 16.0f };    // TODO : Init it from config.
 
-	BlockTextureID _textures[static_cast<size_t>(BlockType::COUNT)];
+
+	// Block Name : Block Id
+	std::unordered_map<std::string, BlockId> _blocks;
+
+	// texId : texData
+	// Maps texture ID to texture data(name,x,y value for the texture in the texture atlas) 
+	std::unordered_map<TextureId, BlockTextureData> _textureDataMap;
+
+	
+	// BlockId : TextureId
+	std::unordered_map<BlockId, BlockTextureID> _textureIdMap;
+
+	
+	// array of structure containing texture IDs for a block. 
+	BlockTextureID _textureIDList[static_cast<size_t>(BlockType::COUNT)];
+
+
+
 
 	std::unique_ptr<Texture> _textureAtlas{ nullptr };
 
 	// probably shift ownership to app.
 	std::unique_ptr<Shader> _shader{ nullptr };
+
+
 };
 
 
