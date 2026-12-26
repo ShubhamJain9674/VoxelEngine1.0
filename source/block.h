@@ -140,7 +140,10 @@ private:
 #define DEFAULT_CHUNK_BREADTH 16  //y
 #define DEFAULT_CHUNK_HEIGHT 16   //z
 
-#define CALC_CHUNK_SIZE(X,Y,Z) X * Y * Z 
+#define CALC_CHUNK_SIZE(X,Y,Z) ((X) * (Y) * (Z))
+
+constexpr size_t CalculateChunkSize(size_t x, size_t y, size_t z) { return x * y * z;  }
+
 #define DEFAULT_CHUNK_SIZE CALC_CHUNK_SIZE(DEFAULT_CHUNK_LENGTH,DEFAULT_CHUNK_BREADTH,DEFAULT_CHUNK_HEIGHT)
 
 class Chunk
@@ -189,10 +192,10 @@ private:
 
 	// chunk data
 
-	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	size_t _chunkLength{ DEFAULT_CHUNK_LENGTH };
 	size_t _chunkBreadth{ DEFAULT_CHUNK_BREADTH };
 	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
+	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	
 
 	int _x{ 0 };

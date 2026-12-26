@@ -160,6 +160,7 @@ const BlockTextureID& BlockDataManager::GetTextureID(BlockType type)const
 Chunk::Chunk(const BlockDataManager& BlockData)
 	:blockData(BlockData)
 {
+	GenerateGeometry();
 }
 
 Chunk::Chunk(int x, int y, int z,
@@ -169,9 +170,10 @@ Chunk::Chunk(int x, int y, int z,
 	_chunkLength(ChunkLength),
 	_chunkBreadth(ChunkBreadth),
 	_chunkHeight(ChunkHeight), blockData(BlockData),
-	_chunkSize(CALC_CHUNK_SIZE(_chunkLength, _chunkBreadth, _chunkHeight))
+	_chunkSize(CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight))
 {
-
+	//_chunkSize = CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight);
+	GenerateGeometry();
 }
 
 
