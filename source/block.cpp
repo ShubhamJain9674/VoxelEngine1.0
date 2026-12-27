@@ -371,6 +371,9 @@ void Chunk::UpdateData(const WorldDataGenerator& WorldData, int ChunkX, int Chun
 
 	_x = ChunkX * _chunkLength;
 	_z = ChunkZ * _chunkBreadth;
+
+	_chunkX = ChunkX;
+	_chunkZ = ChunkZ;
 }
 
 
@@ -665,52 +668,56 @@ void Chunk::GenerateGeometry()
 
 
 
-ChunkManager::ChunkManager(BlockDataManager& BlockData, const WorldDataGenerator& WorldData)
-	:_blockData(BlockData),_worldData(WorldData)
+ChunkManager::ChunkManager(BlockDataManager& BlockData,
+						   const WorldDataGenerator& WorldData,
+						   const Camera& Player)
+	:_blockData(BlockData),_worldData(WorldData),_player(Player)
 {
 	_totalChunkCount = (2 * _renderDistanceInChunks - 1) * (2 * _renderDistanceInChunks - 1);
 
+	_chunkStateList.resize(_totalChunkCount,ChunkState::InActive);
+
 	for (size_t i = 0; i < _totalChunkCount; ++i)
 	{
-		_ChunkList.push_back(std::make_unique<Chunk>(BlockData));
+		_chunkList.push_back(std::make_unique<Chunk>(BlockData));
 
-		_ChunkList[i]->Init();
-		_freeChunkList.push_back(i);
+		_chunkList[i]->Init();
+		_chunkStateList[i] = ChunkState::InActive;
 	}
 
 	for (int x = -_renderDistanceInChunks + 1; x < _renderDistanceInChunks; x++)
 	{
 		for (int z = -_renderDistanceInChunks + 1; z < _renderDistanceInChunks; z++)
 		{
-			LoadChunk(0, 0, x, z);
+			LoadChunk(x, z);
 		}
 	}
 }
 
-void ChunkManager::LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z)
+void ChunkManager::LoadChunk(int X, int Z)
 {
 	// Get a chunk from free chunk list
-	ChunkId id = _freeChunkList.back();
+	ChunkId id = GetInActiveChunk();
+	if (id == INVALID_ID)
+	{
+		std::cout << "LoadingChunkFailed! : No inactive chunk" << std::endl;
+		return;
+	}
 	
 	// ask world data generator for chunk data using chunk coord.
 	// get data and load data .
-	_ChunkList[id]->UpdateData(_worldData, X, Z);
+	_chunkList[id]->UpdateData(_worldData, X, Z);
 
 	// generate geometry.
-	_ChunkList[id]->GenerateGeometry();
+	_chunkList[id]->GenerateGeometry();
 
 	// update gpu data.
-	_ChunkList[id]->DispatchData();
+	_chunkList[id]->DispatchData();
 	
 	// Remove From free List .Add to active List.
 
-	_freeChunkList.pop_back();
-	_activeChunkList.push_back(id);
-
-
-	//TODO
-	// Update Chunk's Local Coord.
-	
+	_chunkStateList[id] = ChunkState::Active;
+	_activeChunkMap[glm::vec2(X, Z)] = id;
 
 	// later refactor code to AddToLoadList.
 	// Load x amount / frame.
@@ -718,14 +725,82 @@ void ChunkManager::LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z)
 
 }
 
+void ChunkManager::UnLoadChunk(ChunkId Id)
+{
+
+	_chunkStateList[Id] = ChunkState::Unloading;
+	glm::vec2 ChunkCoord = _chunkList[Id]->GetChunkCoords();
+	_activeChunkMap.erase(ChunkCoord);
+	_chunkStateList[Id] = ChunkState::InActive;
+}
+
+ChunkManager::ChunkId ChunkManager::GetInActiveChunk()
+{
+	for (int id = 0; id < _chunkStateList.size(); id++)
+	{
+		if (_chunkStateList[id] == ChunkState::InActive)
+			return id;
+	}
+
+	return INVALID_ID;
+}
+
 void ChunkManager::Draw(RenderData& renderData)
 {
-	for (BlockId id : _activeChunkList)
+	for (int id = 0; id < _chunkStateList.size(); id++)
 	{
-		_ChunkList[id]->Draw(renderData);
+		if (_chunkStateList[id] == ChunkState::Active)
+		{
+			_chunkList[id]->Draw(renderData);
+		}
 	}
 }
 
+
+void ChunkManager::Update(double DeltaTime)
+{
+	// Get player location
+	glm::vec3 playerPos = _player.GetCameraPosition();
+	glm::ivec2 playerChunkCoord = glm::ivec2(glm::floor(playerPos.x / _chunkLength),
+		                                   glm::floor(playerPos.z / _chunkBreadth));
+	std::vector<ChunkId> UnloadList;
+
+	for(const auto& [coord,id] : _activeChunkMap)
+	{ 
+		// y represent z axis.glm data struct glm::vec2 has def y which is used as z.
+		bool condToDeload = (coord.x < (playerChunkCoord.x - _renderDistanceInChunks + 1)) ||
+							(coord.x > (playerChunkCoord.x + _renderDistanceInChunks - 1)) ||
+							(coord.y < (playerChunkCoord.y - _renderDistanceInChunks + 1)) ||
+							(coord.y > (playerChunkCoord.y + _renderDistanceInChunks - 1));
+		
+		if (condToDeload)
+		{
+			UnloadList.push_back(id);
+		}
+	}
+	// load new chunks
+
+	for (auto id : UnloadList)
+	{
+		UnLoadChunk(id);
+	}
+
+
+	for (int x = playerChunkCoord.x - _renderDistanceInChunks + 1;
+		x < playerChunkCoord.x + _renderDistanceInChunks; x++)
+	{
+		for (int z = playerChunkCoord.y - _renderDistanceInChunks + 1;
+			z < playerChunkCoord.y + _renderDistanceInChunks; z++)
+		{
+			if (_activeChunkMap.find({ x,z }) == _activeChunkMap.end())
+			{
+				// not in list.
+				LoadChunk(x,z);
+			}
+		}
+	}
+
+}
 
 
 // TODO:- 

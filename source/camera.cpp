@@ -66,7 +66,7 @@ glm::mat4 Camera::CalculateViewMatrix()
     return glm::lookAt(_position, _position + _front, _up);
 }
 
-glm::vec3 Camera::GetCameraPosition()
+glm::vec3 Camera::GetCameraPosition()const
 {
     return _position;
 }

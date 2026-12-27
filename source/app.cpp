@@ -152,7 +152,7 @@ bool App::Init()
 
 
     _worldDataGenerator = std::make_unique<WorldDataGenerator>(*_blockDataManager);
-    _chunkManager = std::make_unique<ChunkManager>(*_blockDataManager,*_worldDataGenerator);
+    _chunkManager = std::make_unique<ChunkManager>(*_blockDataManager,*_worldDataGenerator,*_camera);
 
     //_testChunk = std::make_unique<Chunk>(0, 0, 0, 100, 2, 100, *t_blockDataManager);
     //_testChunk->Init();
@@ -192,6 +192,8 @@ void App::Update(double DeltaTime)
 
     _camera->MouseControl(GetMouseXDelta(),GetMouseYDelta());
     _camera->KeyControl(_keys, DeltaTime);
+
+    _chunkManager->Update(DeltaTime);
 
     WireFrameRenderHandler();
 }

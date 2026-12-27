@@ -22,7 +22,7 @@ public:
 
 	glm::mat4 CalculateViewMatrix();
 
-	glm::vec3 GetCameraPosition();
+	glm::vec3 GetCameraPosition()const;
 
 private:
 	void Update();

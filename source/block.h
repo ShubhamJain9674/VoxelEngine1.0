@@ -7,6 +7,7 @@
 #include "shader.h"
 #include "memory.h"
 #include "texture.h"
+#include "camera.h"
 
 #include <array>
 
@@ -14,6 +15,17 @@
 
 class WorldDataGenerator;
 
+
+struct Vec2Hash
+{
+	size_t operator()(const glm::vec2& v) const
+	{
+		size_t h1 = std::hash<float>{}(v.x);
+		size_t h2 = std::hash<float>{}(v.y);
+
+		return h1 ^ (h2 << 1);
+	}
+};
 
 
 // since there will be only one type of block this class is just for encapsulation.
@@ -168,6 +180,9 @@ constexpr size_t CalculateChunkSize(size_t x, size_t y, size_t z) { return x * y
 #define DEFAULT_CHUNK_SIZE CALC_CHUNK_SIZE(DEFAULT_CHUNK_LENGTH,DEFAULT_CHUNK_BREADTH,DEFAULT_CHUNK_HEIGHT)
 
 
+
+
+
 /*
 * +X -> RIGHT
 * +Y -> UP
@@ -194,8 +209,8 @@ public:
 	void Draw(RenderData& renderData);
 
 
-	glm::vec3 GetWorldCoords() { return glm::vec3(_x, _y, _z); }
-
+	glm::vec3 GetWorldCoords()const { return glm::vec3(_x, _y, _z); }
+	glm::vec2 GetChunkCoords()const { return glm::vec2(_chunkX,_chunkZ); }
 	
 protected:
 	
@@ -211,6 +226,7 @@ protected:
 	void AddRightFaceData(int x, int y, int z);
 	void AddTopFaceData(int x, int y, int z);
 	void AddBottomFaceData(int x, int y, int z);
+
 
 
 private:
@@ -232,7 +248,8 @@ private:
 	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
 	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	
-
+	int _chunkX{ 0 };
+	int _chunkZ{ 0 };
 
 	int _x{ 0 };
 	int _y{ 0 };
@@ -253,6 +270,9 @@ private:
 
 
 
+
+
+
 /*
 * TODO :-
 *Chunk Manager
@@ -263,6 +283,12 @@ private:
 * Option for neighbouring chunk to check for geometry.
 */
 
+enum ChunkState : uint8_t
+{
+	Active,
+	InActive,
+	Unloading
+};
 
 
 
@@ -270,29 +296,47 @@ class ChunkManager
 {
 
 public:
-	ChunkManager(BlockDataManager& BlockData,const WorldDataGenerator& WorldData);
+	using ChunkId = int16_t;
+	const int INVALID_ID = -1;
+
+
+	ChunkManager(BlockDataManager& BlockData,
+				const WorldDataGenerator& WorldData,
+				const Camera& Player);
 
 	// Uses Chunk Coordinates.
-	void LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z);
+	void LoadChunk(int X, int Z);
+
+	void UnLoadChunk(ChunkId Id);
+
+	ChunkId GetInActiveChunk();
 
 	void Draw(RenderData& renderData);
 
+	void Update(double DeltaTime);
+
 private:
 
-	using ChunkId = uint16_t;
-
+	
 	const BlockDataManager& _blockData;
 	const WorldDataGenerator& _worldData;
-	std::vector<std::unique_ptr<Chunk>> _ChunkList;
+	const Camera& _player;
+	std::vector<std::unique_ptr<Chunk>> _chunkList;
 	
 	//ChunkId is the position of chunk in the ChunkList array.Therefore id starts from 0;
-	std::vector<ChunkId> _freeChunkList;
-	std::vector<ChunkId> _activeChunkList;
+	std::vector<ChunkState> _chunkStateList;
 
+	std::unordered_map<glm::vec2, ChunkId,Vec2Hash> _activeChunkMap;
 	
 	// can be made config var:-
 	const int _renderDistanceInChunks{ 3 };
 	size_t _totalChunkCount{1};
+
+	// TODO init from config. and own this so that individual chunk can be set through this.
+	size_t _chunkLength{ DEFAULT_CHUNK_LENGTH };
+	size_t _chunkBreadth{ DEFAULT_CHUNK_BREADTH };
+	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
+	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 };
 
 
