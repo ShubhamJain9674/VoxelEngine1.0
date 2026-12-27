@@ -365,3 +365,25 @@ private:
 
 
 };
+
+// TODO:-
+
+/**
+* Chunk streaming.
+* Mesh generation neighbor check
+* avoid repeated generation add a dirty flag system.
+* Cache generated geometry.
+* Async chunk loading(load n chunks per frame to reduce hitches)
+* Move config to config file and refactor as needed.
+* atmospheric fog,
+* Phong lighting.
+* Shadows
+* Ambient occlusion.
+* Trees generation
+* Water
+* different block generation(sand shore,mineral ore vain)
+* mining and placing blocks. 
+* :)
+*/
+
+

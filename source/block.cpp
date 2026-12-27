@@ -890,5 +890,3 @@ bool WorldDataGenerator::GetChunkData(
 	return true;
 }
 
-
-
