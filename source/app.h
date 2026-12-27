@@ -79,15 +79,15 @@ private:
 
 
     // testing
-    std::unique_ptr<BlockDataManager> t_blockDataManager{nullptr};
+    std::unique_ptr<BlockDataManager> _blockDataManager{nullptr};
 
 
     RenderData _renderData;
 
     std::unique_ptr<Camera> _camera{nullptr};
 
-    std::unique_ptr<Chunk> _testChunk;
-    
+    std::unique_ptr<WorldDataGenerator> _worldDataGenerator{ nullptr };
+    std::unique_ptr<ChunkManager> _chunkManager{ nullptr };
     
     // window Management : input
     // this assumes that there will be only one window for the application

@@ -180,8 +180,8 @@ class Chunk
 public:
 	void GenerateGeometry();
 
-	Chunk(const BlockDataManager& BlockData);
-	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight, const BlockDataManager& BlockData);
+	Chunk(BlockDataManager& BlockData);
+	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight,BlockDataManager& BlockData);
 
 	~Chunk();
 
@@ -191,7 +191,8 @@ public:
 	
 	void UpdateData(const WorldDataGenerator& WorldData,int ChunkX,int ChunkZ);
 
-	void Draw();
+	void Draw(RenderData& renderData);
+
 
 	glm::vec3 GetWorldCoords() { return glm::vec3(_x, _y, _z); }
 
@@ -239,7 +240,7 @@ private:
 
 	
 	//TODO : preallocate _vertices,_indices to an estimated exposed faces to reduce realloc cost.
-	const BlockDataManager& blockData;
+	BlockDataManager& blockData;
 
 	std::vector<float> _vertices;
 
@@ -269,12 +270,12 @@ class ChunkManager
 {
 
 public:
-	ChunkManager(const BlockDataManager& BlockData,const WorldDataGenerator& WorldData);
+	ChunkManager(BlockDataManager& BlockData,const WorldDataGenerator& WorldData);
 
 	// Uses Chunk Coordinates.
 	void LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z);
 
-
+	void Draw(RenderData& renderData);
 
 private:
 
@@ -299,7 +300,7 @@ private:
 class WorldDataGenerator
 {
 public:
-	WorldDataGenerator(const BlockDataManager& _blockData);
+	WorldDataGenerator(BlockDataManager& _blockData);
 
 	bool GetChunkData(int ChunkCoordX,
 		int ChunkCoordZ,

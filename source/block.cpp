@@ -179,7 +179,7 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 */
 
 
-Chunk::Chunk(const BlockDataManager& BlockData)
+Chunk::Chunk(BlockDataManager& BlockData)
 	:blockData(BlockData)
 {
 	//GenerateGeometry(); [deprecated] To be explicitly called.
@@ -187,7 +187,7 @@ Chunk::Chunk(const BlockDataManager& BlockData)
 
 Chunk::Chunk(int x, int y, int z,
 			size_t ChunkLength, size_t ChunkBreadth,
-			size_t ChunkHeight,const BlockDataManager& BlockData)
+			size_t ChunkHeight,BlockDataManager& BlockData)
 	:_x(x), _y(y), _z(z),
 	_chunkLength(ChunkLength),
 	_chunkBreadth(ChunkBreadth),
@@ -368,6 +368,9 @@ void Chunk::UpdateData(const WorldDataGenerator& WorldData, int ChunkX, int Chun
 	{
 		std::cout << "Default Terrain Data was loaded!" << std::endl;
 	}
+
+	_x = ChunkX * _chunkLength;
+	_z = ChunkZ * _chunkBreadth;
 }
 
 
@@ -380,9 +383,10 @@ Chunk::~Chunk()
 }
 
 
-void Chunk::Draw()
+void Chunk::Draw(RenderData& renderData)
 {
-	
+	renderData.model = glm::translate(glm::mat4(1.0), glm::vec3(_x, _y, _z));
+	blockData.UpdateUniformData(renderData);
 
 	GLCall(glBindVertexArray(_VAO));
 	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
@@ -394,7 +398,6 @@ void Chunk::Draw()
 	));
 	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
 	GLCall(glBindVertexArray(0));
-	GLCall(glUseProgram(0));
 
 }
 
@@ -662,14 +665,14 @@ void Chunk::GenerateGeometry()
 
 
 
-ChunkManager::ChunkManager(const BlockDataManager& BlockData, const WorldDataGenerator& WorldData)
+ChunkManager::ChunkManager(BlockDataManager& BlockData, const WorldDataGenerator& WorldData)
 	:_blockData(BlockData),_worldData(WorldData)
 {
 	_totalChunkCount = (2 * _renderDistanceInChunks - 1) * (2 * _renderDistanceInChunks - 1);
 
 	for (size_t i = 0; i < _totalChunkCount; ++i)
 	{
-		_ChunkList[i] = std::make_unique<Chunk>(BlockData);
+		_ChunkList.push_back(std::make_unique<Chunk>(BlockData));
 
 		_ChunkList[i]->Init();
 		_freeChunkList.push_back(i);
@@ -715,10 +718,18 @@ void ChunkManager::LoadChunk(int playerChunkX, int playerChunkZ, int X, int Z)
 
 }
 
+void ChunkManager::Draw(RenderData& renderData)
+{
+	for (BlockId id : _activeChunkList)
+	{
+		_ChunkList[id]->Draw(renderData);
+	}
+}
+
 
 
 // TODO:- 
-WorldDataGenerator::WorldDataGenerator(const BlockDataManager& BlockData)
+WorldDataGenerator::WorldDataGenerator(BlockDataManager& BlockData)
 	:_blockData(BlockData)
 {
 

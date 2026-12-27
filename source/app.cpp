@@ -123,7 +123,7 @@ bool App::Init()
     glfwSwapInterval(1);
 
     // TEMP
-    t_blockDataManager = std::make_unique<BlockDataManager>();
+    _blockDataManager = std::make_unique<BlockDataManager>();
 
 
     _camera = std::make_unique<Camera>(
@@ -151,11 +151,13 @@ bool App::Init()
     );
 
 
+    _worldDataGenerator = std::make_unique<WorldDataGenerator>(*_blockDataManager);
+    _chunkManager = std::make_unique<ChunkManager>(*_blockDataManager,*_worldDataGenerator);
 
-    _testChunk = std::make_unique<Chunk>(0, 0, 0, 100, 2, 100, *t_blockDataManager);
-    _testChunk->Init();
-    _testChunk->GenerateGeometry();
-    _testChunk->DispatchData();
+    //_testChunk = std::make_unique<Chunk>(0, 0, 0, 100, 2, 100, *t_blockDataManager);
+    //_testChunk->Init();
+    //_testChunk->GenerateGeometry();
+    //_testChunk->DispatchData();
 
 
     return true;
@@ -209,16 +211,18 @@ void App::Render()
 
 
 
-    t_blockDataManager->UseShader();
-    t_blockDataManager->UseTexture();
+    _blockDataManager->UseShader();
+    _blockDataManager->UseTexture();
 
-    glm::vec3 chunkcoord = _testChunk->GetWorldCoords();
-    _renderData.model = glm::translate(_renderData.model, chunkcoord);
+    /*glm::vec3 chunkcoord = _testChunk->GetWorldCoords();
+    _renderData.model = glm::translate(_renderData.model, chunkcoord);*/
 
+    _chunkManager->Draw(_renderData);
 
-    t_blockDataManager->UpdateUniformData(_renderData);
+    //_blockDataManager->UpdateUniformData(_renderData);
 
-    _testChunk->Draw();
+    //_testChunk->Draw();
+    GLCall(glUseProgram(0));
 
 
     glfwSwapBuffers(_window);
