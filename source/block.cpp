@@ -185,16 +185,10 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 //	//GenerateGeometry(); [deprecated] To be explicitly called.
 //}
 
-Chunk::Chunk(int x, int y, int z,
-			size_t ChunkLength, size_t ChunkBreadth,
-			size_t ChunkHeight,BlockDataManager& BlockData)
-	:_x(x), _y(y), _z(z),
-	_chunkLength(ChunkLength),
-	_chunkBreadth(ChunkBreadth),
-	_chunkHeight(ChunkHeight), blockData(BlockData),
-	_chunkSize(CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight))
+Chunk::Chunk(int x, int y, int z,BlockDataManager& BlockData)
+	:_x(x), _y(y), _z(z),blockData(BlockData)
 {
-	
+	_chunkData = std::vector<BlockId>(ChunkManager::CHUNK_SIZE, blockData.GetDefaultBlockID());
 }
 
 /*
@@ -271,7 +265,10 @@ void Chunk::Init()
 	GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _IBO));
 
 
-	const size_t theoriticalMaxFaces = (6ULL * _chunkLength * _chunkBreadth * _chunkHeight);
+	const size_t theoriticalMaxFaces = (6ULL * ChunkManager::CHUNK_LENGTH
+							* ChunkManager::CHUNK_BREADTH 
+							* ChunkManager::CHUNK_HEIGHT);
+
 	_vertexBufferCapacity = theoriticalMaxFaces * 4 * 5 * sizeof(float);
 	_indexBufferCapacity = theoriticalMaxFaces * 2 * 3 * sizeof(unsigned int);
 
@@ -364,15 +361,13 @@ void Chunk::DispatchData()
 */
 void Chunk::UpdateData(const WorldDataGenerator& WorldData, int ChunkX, int ChunkZ)
 {
-	if (!WorldData.GetChunkData(ChunkX,ChunkZ,
-								_chunkLength,_chunkBreadth,_chunkHeight,
-								_chunkSize,_chunkData))
+	if (!WorldData.GetChunkData(ChunkX,ChunkZ,_chunkData))
 	{
 		std::cout << "Default Terrain Data was loaded!" << std::endl;
 	}
 
-	_x = ChunkX * _chunkLength;
-	_z = ChunkZ * _chunkBreadth;
+	_x = ChunkX * ChunkManager::CHUNK_LENGTH;
+	_z = ChunkZ * ChunkManager::CHUNK_BREADTH;
 
 	_chunkX = ChunkX;
 	_chunkZ = ChunkZ;
@@ -409,14 +404,14 @@ void Chunk::Draw(RenderData& renderData)
 
 inline void Chunk::GetCoordFromPos(int block,int& x,int& y,int& z)
 {
-	z = block / (_chunkLength * _chunkHeight);
-	y = (block % (_chunkLength * _chunkHeight)) / _chunkLength;
-	x = block % _chunkLength;
+	z = block / (ChunkManager::CHUNK_LENGTH * ChunkManager::CHUNK_HEIGHT);
+	y = (block % (ChunkManager::CHUNK_LENGTH * ChunkManager::CHUNK_HEIGHT)) / ChunkManager::CHUNK_LENGTH;
+	x = block % ChunkManager::CHUNK_LENGTH;
 }
 
 inline int Chunk::GetPosFromCoord(int x, int y, int z)
 {
-	return (z * _chunkLength * _chunkHeight) + (y * _chunkLength) + x;
+	return (z * ChunkManager::CHUNK_LENGTH * ChunkManager::CHUNK_HEIGHT) + (y * ChunkManager::CHUNK_LENGTH) + x;
 }
 
 /*
@@ -429,7 +424,7 @@ inline bool Chunk::IsAir(int x, int y, int z)
 		return true; //chunk boundary.
 	}
 
-	if (x >= _chunkLength || y >= _chunkHeight || z >= _chunkBreadth)
+	if (x >= ChunkManager::CHUNK_LENGTH || y >= ChunkManager::CHUNK_HEIGHT  || z >= ChunkManager::CHUNK_BREADTH)
 	{
 		return true; //chunk upper boundary.
 	}
@@ -653,11 +648,11 @@ void Chunk::GenerateGeometry()
 	_vertices.clear();
 	_indices.clear();
 
-	for (int z = 0; z < _chunkBreadth; z++)
+	for (int z = 0; z < ChunkManager::CHUNK_BREADTH; z++)
 	{
-		for (int y = 0; y < _chunkHeight; y++)
+		for (int y = 0; y < ChunkManager::CHUNK_HEIGHT; y++)
 		{
-			for (int x = 0;x < _chunkLength; x++)
+			for (int x = 0;x < ChunkManager::CHUNK_LENGTH; x++)
 			{
 				//int index = GetPosFromCoord(x,y,z);
 				if(!IsAir(x,y,z))
@@ -676,6 +671,7 @@ ChunkManager::ChunkManager(BlockDataManager& BlockData,
 						   const Camera& Player)
 	:_blockData(BlockData),_worldData(WorldData),_player(Player)
 {
+
 	_totalChunkCount = (2 * _renderDistanceInChunks - 1) * (2 * _renderDistanceInChunks - 1);
 
 	_chunkStateList.resize(_totalChunkCount,ChunkState::InActive);
@@ -683,9 +679,6 @@ ChunkManager::ChunkManager(BlockDataManager& BlockData,
 	for (size_t i = 0; i < _totalChunkCount; ++i)
 	{
 		_chunkList.push_back(std::make_unique<Chunk>(0,0,0,
-													_chunkLength,
-													_chunkBreadth,
-													_chunkHeight,
 													BlockData));
 
 		_chunkList[i]->Init();
@@ -768,8 +761,8 @@ void ChunkManager::Update(double DeltaTime)
 {
 	// Get player location
 	glm::vec3 playerPos = _player.GetCameraPosition();
-	glm::ivec2 playerChunkCoord = glm::ivec2(glm::floor(playerPos.x / _chunkLength),
-		                                   glm::floor(playerPos.z / _chunkBreadth));
+	glm::ivec2 playerChunkCoord = glm::ivec2(glm::floor(playerPos.x / CHUNK_LENGTH),
+		                                   glm::floor(playerPos.z / CHUNK_BREADTH));
 	std::vector<ChunkId> UnloadList;
 
 	for(const auto& [coord,id] : _activeChunkMap)
@@ -826,48 +819,46 @@ WorldDataGenerator::WorldDataGenerator(BlockDataManager& BlockData)
 //4. Normals : Calculate smooth lighting across terrain.
 
 
-// Steps to get noise data
-// Initialize noise function with a seed.
-// for a chunk take chunk coord -> get world coord
-// use world coord across the chunk dimension and generate height for each block using the noise map
-// use height to construct terrain mesh.
-
 bool WorldDataGenerator::GetChunkData(
 						int ChunkCoordX,
 						int ChunkCoordZ,
-						size_t ChunkLength,
-						size_t ChunkBreadth,
-						size_t ChunkHeight,
-						size_t ChunkSize,
 						std::vector<BlockId>& ChunkData)const
 {
 	// temp:-
 	if (!bUseNoise)
 	{
-		ChunkData = std::vector<BlockId>(ChunkSize, _blockData.GetDefaultBlockID());
+		ChunkData = std::vector<BlockId>(ChunkManager::CHUNK_SIZE, _blockData.GetDefaultBlockID());
 		return false;
 	}
 
 	// height generation.
 
-	ChunkData = std::vector<BlockId>(ChunkSize, _blockData.GetDefaultBlockID());
+	ChunkData = std::vector<BlockId>(ChunkManager::CHUNK_SIZE, _blockData.GetDefaultBlockID());
 
 	//removing blocks
-	for (int blockx = 0; blockx < ChunkLength; blockx++)
+	for (int blockx = 0; blockx < ChunkManager::CHUNK_LENGTH; blockx++)
 	{
-		for (int blockz = 0; blockz < ChunkBreadth; blockz++)
+		for (int blockz = 0; blockz < ChunkManager::CHUNK_BREADTH; blockz++)
 		{
-			int WorldX = blockx + ChunkCoordX * ChunkLength;
-			int WorldZ = blockz + ChunkCoordZ * ChunkBreadth;
+			int WorldX = blockx + ChunkCoordX * ChunkManager::CHUNK_LENGTH;
+			int WorldZ = blockz + ChunkCoordZ * ChunkManager::CHUNK_BREADTH;
 
 			float NoiseValue = _noise.GetNoise(float(WorldX), float(WorldZ));
-			int GeneratedHeight = static_cast<int>(
-					 (NoiseValue + 1.0f) * 0.5f * ChunkHeight);
+			float GeneratedHeight = (NoiseValue + 1.0f) * 0.5f;
 
-			for (int blocky = GeneratedHeight; blocky < ChunkHeight; blocky++)
+			assert(DEFAULT_SEA_LEVEL <= DEFAULT_TERRAIN_HEIGHT_LIMIT);
+			assert(DEFAULT_TERRAIN_HEIGHT_LIMIT <= DEFAULT_CHUNK_HEIGHT);
+
+
+			GeneratedHeight = (GeneratedHeight * (DEFAULT_TERRAIN_HEIGHT_LIMIT - DEFAULT_SEA_LEVEL))
+							+ DEFAULT_SEA_LEVEL;
+
+			for (int blocky = static_cast<int>(GeneratedHeight); blocky < ChunkManager::CHUNK_HEIGHT; blocky++)
 			{
 
-				int index = (blockz * ChunkLength * ChunkHeight) + (blocky * ChunkLength) + blockx;
+				int index = (blockz * ChunkManager::CHUNK_LENGTH 
+							* ChunkManager::CHUNK_HEIGHT) 
+							+ (blocky * ChunkManager::CHUNK_LENGTH) + blockx;
 
 				ChunkData[index] = BlockDataManager::AIR ;
 			}

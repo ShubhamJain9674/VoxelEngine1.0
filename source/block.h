@@ -15,7 +15,7 @@
 
 
 class WorldDataGenerator;
-
+class ChunkManager;
 
 struct Vec2Hash
 {
@@ -170,9 +170,12 @@ private:
 */
 
 
-#define DEFAULT_CHUNK_LENGTH 20  //x
-#define DEFAULT_CHUNK_BREADTH 20  //z
-#define DEFAULT_CHUNK_HEIGHT 20  //y
+#define DEFAULT_CHUNK_LENGTH 16  //x
+#define DEFAULT_CHUNK_BREADTH 16  //z
+#define DEFAULT_CHUNK_HEIGHT 70  //y
+#define DEFAULT_TERRAIN_HEIGHT_LIMIT 60
+#define DEFAULT_SEA_LEVEL 30
+
 
 #define CALC_CHUNK_SIZE(X,Y,Z) ((X) * (Y) * (Z))
 
@@ -197,7 +200,7 @@ public:
 	void GenerateGeometry();
 
 	//Chunk(BlockDataManager& BlockData);
-	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight,BlockDataManager& BlockData);
+	Chunk(int x,int y,int z,BlockDataManager& BlockData);
 
 	~Chunk();
 
@@ -244,10 +247,6 @@ private:
 
 	// chunk data
 
-	size_t _chunkLength{ DEFAULT_CHUNK_LENGTH };
-	size_t _chunkBreadth{ DEFAULT_CHUNK_BREADTH };
-	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
-	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
 	
 	int _chunkX{ 0 };
 	int _chunkZ{ 0 };
@@ -264,7 +263,7 @@ private:
 
 	std::vector<unsigned int> _indices;
 
-	std::vector<BlockId> _chunkData{ std::vector<BlockId>(_chunkSize, blockData.GetDefaultBlockID()) };
+	std::vector<BlockId> _chunkData;
 
 };
 
@@ -316,6 +315,14 @@ public:
 
 	void Update(double DeltaTime);
 
+	// TODO
+	// later shift this to config file
+	static const size_t CHUNK_LENGTH{ DEFAULT_CHUNK_LENGTH };
+	static const size_t CHUNK_BREADTH{ DEFAULT_CHUNK_BREADTH };
+	static const size_t CHUNK_HEIGHT{ DEFAULT_CHUNK_HEIGHT };
+	static const size_t CHUNK_SIZE{ DEFAULT_CHUNK_SIZE };
+	
+
 private:
 
 	
@@ -330,14 +337,11 @@ private:
 	std::unordered_map<glm::vec2, ChunkId,Vec2Hash> _activeChunkMap;
 	
 	// can be made config var:-
-	const int _renderDistanceInChunks{ 5 };
+	const int _renderDistanceInChunks{ 3 };
 	size_t _totalChunkCount{1};
 
-	// TODO init from config. and own this so that individual chunk can be set through this.
-	size_t _chunkLength{ DEFAULT_CHUNK_LENGTH };
-	size_t _chunkBreadth{ DEFAULT_CHUNK_BREADTH };
-	size_t _chunkHeight{ DEFAULT_CHUNK_HEIGHT };
-	size_t _chunkSize{ DEFAULT_CHUNK_SIZE };
+	
+
 };
 
 
@@ -349,10 +353,6 @@ public:
 
 	bool GetChunkData(int ChunkCoordX,
 		int ChunkCoordZ,
-		size_t ChunkLength,
-		size_t ChunkBreadth,
-		size_t ChunkHeight,
-		size_t ChunkSize,
 		std::vector<BlockId>& ChunkData)const;
 
 private:
