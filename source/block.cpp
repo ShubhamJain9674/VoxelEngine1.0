@@ -364,7 +364,9 @@ void Chunk::DispatchData()
 */
 void Chunk::UpdateData(const WorldDataGenerator& WorldData, int ChunkX, int ChunkZ)
 {
-	if (!WorldData.GetChunkData(ChunkX, ChunkZ, _chunkSize, _chunkData))
+	if (!WorldData.GetChunkData(ChunkX,ChunkZ,
+								_chunkLength,_chunkBreadth,_chunkHeight,
+								_chunkSize,_chunkData))
 	{
 		std::cout << "Default Terrain Data was loaded!" << std::endl;
 	}
@@ -407,14 +409,14 @@ void Chunk::Draw(RenderData& renderData)
 
 inline void Chunk::GetCoordFromPos(int block,int& x,int& y,int& z)
 {
-	z = block / (_chunkLength * _chunkBreadth);
-	y = (block % (_chunkLength * _chunkBreadth)) / _chunkLength;
+	z = block / (_chunkLength * _chunkHeight);
+	y = (block % (_chunkLength * _chunkHeight)) / _chunkLength;
 	x = block % _chunkLength;
 }
 
 inline int Chunk::GetPosFromCoord(int x, int y, int z)
 {
-	return (z * _chunkLength * _chunkBreadth) + (y * _chunkLength) + x;
+	return (z * _chunkLength * _chunkHeight) + (y * _chunkLength) + x;
 }
 
 /*
@@ -427,7 +429,7 @@ inline bool Chunk::IsAir(int x, int y, int z)
 		return true; //chunk boundary.
 	}
 
-	if (x >= _chunkLength || y >= _chunkBreadth || z >= _chunkHeight)
+	if (x >= _chunkLength || y >= _chunkHeight || z >= _chunkBreadth)
 	{
 		return true; //chunk upper boundary.
 	}
@@ -658,7 +660,8 @@ void Chunk::GenerateGeometry()
 			for (int x = 0;x < _chunkLength; x++)
 			{
 				//int index = GetPosFromCoord(x,y,z);
-				AddExposedFaceData(x,y,z);
+				if(!IsAir(x,y,z))
+					AddExposedFaceData(x,y,z);
 			}
 		}
 	}
@@ -808,21 +811,68 @@ WorldDataGenerator::WorldDataGenerator(BlockDataManager& BlockData)
 	:_blockData(BlockData)
 {
 
-
+	_noise.SetNoiseType(FastNoiseLite::NoiseType_Perlin);
 }
 
 
 // TODO:-
+//1. Basic Perlin noise : Generate hills and valleys.
+//2. Multiple octaves : Add natural terrain detail.
+//3. Chunk continuity : Ensure adjacent chunks share exactly matching border heights.
+//4. Normals : Calculate smooth lighting across terrain.
+
+
+// Steps to get noise data
+// Initialize noise function with a seed.
+// for a chunk take chunk coord -> get world coord
+// use world coord across the chunk dimension and generate height for each block using the noise map
+// use height to construct terrain mesh.
+
 bool WorldDataGenerator::GetChunkData(
 						int ChunkCoordX,
 						int ChunkCoordZ,
+						size_t ChunkLength,
+						size_t ChunkBreadth,
+						size_t ChunkHeight,
 						size_t ChunkSize,
 						std::vector<BlockId>& ChunkData)const
 {
 	// temp:-
+	if (!bUseNoise)
+	{
+		ChunkData = std::vector<BlockId>(ChunkSize, _blockData.GetDefaultBlockID());
+		return false;
+	}
+
+	// height generation.
+
 	ChunkData = std::vector<BlockId>(ChunkSize, _blockData.GetDefaultBlockID());
 
-	return false;
+	//removing blocks
+	for (int blockx = 0; blockx < ChunkLength; blockx++)
+	{
+		for (int blockz = 0; blockz < ChunkBreadth; blockz++)
+		{
+			int WorldX = blockx + ChunkCoordX * ChunkLength;
+			int WorldZ = blockz + ChunkCoordZ * ChunkBreadth;
+
+			float NoiseValue = _noise.GetNoise(float(WorldX), float(WorldZ));
+			int GeneratedHeight = static_cast<int>(
+					 (NoiseValue + 1.0f) * 0.5f * ChunkHeight);
+
+			for (int blocky = GeneratedHeight; blocky < ChunkHeight; blocky++)
+			{
+
+				int index = (blockz * ChunkLength * ChunkHeight) + (blocky * ChunkLength) + blockx;
+
+				ChunkData[index] = BlockDataManager::AIR ;
+			}
+		}
+	}
+
+
+
+	return true;
 }
 
 

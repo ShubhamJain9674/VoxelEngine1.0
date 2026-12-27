@@ -11,6 +11,7 @@
 
 #include <array>
 
+#include <FAST_NOISE_LITE/FastNoiseLite.h>
 
 
 class WorldDataGenerator;
@@ -169,9 +170,9 @@ private:
 */
 
 
-#define DEFAULT_CHUNK_LENGTH 16   //x
-#define DEFAULT_CHUNK_BREADTH 16  //y
-#define DEFAULT_CHUNK_HEIGHT 16   //z
+#define DEFAULT_CHUNK_LENGTH 20   //x
+#define DEFAULT_CHUNK_BREADTH 20  //z
+#define DEFAULT_CHUNK_HEIGHT 20  //y
 
 #define CALC_CHUNK_SIZE(X,Y,Z) ((X) * (Y) * (Z))
 
@@ -348,12 +349,18 @@ public:
 
 	bool GetChunkData(int ChunkCoordX,
 		int ChunkCoordZ,
+		size_t ChunkLength,
+		size_t ChunkBreadth,
+		size_t ChunkHeight,
 		size_t ChunkSize,
 		std::vector<BlockId>& ChunkData)const;
 
 private:
 	const BlockDataManager& _blockData;
+	bool bUseNoise{ true };
 
+	
+	FastNoiseLite _noise;
 
 
 };
