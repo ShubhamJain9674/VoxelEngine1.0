@@ -170,7 +170,7 @@ private:
 */
 
 
-#define DEFAULT_CHUNK_LENGTH 20   //x
+#define DEFAULT_CHUNK_LENGTH 20  //x
 #define DEFAULT_CHUNK_BREADTH 20  //z
 #define DEFAULT_CHUNK_HEIGHT 20  //y
 
@@ -196,7 +196,7 @@ class Chunk
 public:
 	void GenerateGeometry();
 
-	Chunk(BlockDataManager& BlockData);
+	//Chunk(BlockDataManager& BlockData);
 	Chunk(int x,int y,int z,size_t ChunkLength, size_t ChunkBreadth, size_t ChunkHeight,BlockDataManager& BlockData);
 
 	~Chunk();
@@ -330,7 +330,7 @@ private:
 	std::unordered_map<glm::vec2, ChunkId,Vec2Hash> _activeChunkMap;
 	
 	// can be made config var:-
-	const int _renderDistanceInChunks{ 3 };
+	const int _renderDistanceInChunks{ 5 };
 	size_t _totalChunkCount{1};
 
 	// TODO init from config. and own this so that individual chunk can be set through this.

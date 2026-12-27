@@ -179,11 +179,11 @@ void BlockDataManager::DrawBlock(RenderData& renderData,BlockType type, glm::vec
 */
 
 
-Chunk::Chunk(BlockDataManager& BlockData)
-	:blockData(BlockData)
-{
-	//GenerateGeometry(); [deprecated] To be explicitly called.
-}
+//Chunk::Chunk(BlockDataManager& BlockData)
+//	:blockData(BlockData)
+//{
+//	//GenerateGeometry(); [deprecated] To be explicitly called.
+//}
 
 Chunk::Chunk(int x, int y, int z,
 			size_t ChunkLength, size_t ChunkBreadth,
@@ -194,7 +194,7 @@ Chunk::Chunk(int x, int y, int z,
 	_chunkHeight(ChunkHeight), blockData(BlockData),
 	_chunkSize(CalculateChunkSize(_chunkLength, _chunkBreadth, _chunkHeight))
 {
-	//GenerateGeometry(); [deprecated]To be explicitly called.
+	
 }
 
 /*
@@ -653,9 +653,9 @@ void Chunk::GenerateGeometry()
 	_vertices.clear();
 	_indices.clear();
 
-	for (int z = 0; z < _chunkHeight; z++)
+	for (int z = 0; z < _chunkBreadth; z++)
 	{
-		for (int y = 0; y < _chunkBreadth; y++)
+		for (int y = 0; y < _chunkHeight; y++)
 		{
 			for (int x = 0;x < _chunkLength; x++)
 			{
@@ -682,7 +682,11 @@ ChunkManager::ChunkManager(BlockDataManager& BlockData,
 
 	for (size_t i = 0; i < _totalChunkCount; ++i)
 	{
-		_chunkList.push_back(std::make_unique<Chunk>(BlockData));
+		_chunkList.push_back(std::make_unique<Chunk>(0,0,0,
+													_chunkLength,
+													_chunkBreadth,
+													_chunkHeight,
+													BlockData));
 
 		_chunkList[i]->Init();
 		_chunkStateList[i] = ChunkState::InActive;
@@ -811,7 +815,7 @@ WorldDataGenerator::WorldDataGenerator(BlockDataManager& BlockData)
 	:_blockData(BlockData)
 {
 
-	_noise.SetNoiseType(FastNoiseLite::NoiseType_Perlin);
+	_noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
 }
 
 
