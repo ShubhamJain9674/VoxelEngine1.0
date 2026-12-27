@@ -833,7 +833,27 @@ bool WorldDataGenerator::GetChunkData(
 
 	// height generation.
 
-	ChunkData = std::vector<BlockId>(ChunkManager::CHUNK_SIZE, _blockData.GetDefaultBlockID());
+	ChunkData = std::vector<BlockId>(ChunkManager::CHUNK_SIZE, 4);
+
+
+
+	
+	for (int blockx = 0; blockx < ChunkManager::CHUNK_LENGTH; blockx++)
+	{
+		for (int blockz = 0; blockz < ChunkManager::CHUNK_BREADTH; blockz++)
+		{
+			for (int blocky = DEFAULT_STONE_LEVEL; blocky < DEFAULT_TERRAIN_HEIGHT_LIMIT; blocky++)
+			{
+
+				int index = (blockz * ChunkManager::CHUNK_LENGTH
+					* ChunkManager::CHUNK_HEIGHT)
+					+ (blocky * ChunkManager::CHUNK_LENGTH) + blockx;
+
+				ChunkData[index] = 2;
+			}
+		}
+	}
+
 
 	//removing blocks
 	for (int blockx = 0; blockx < ChunkManager::CHUNK_LENGTH; blockx++)

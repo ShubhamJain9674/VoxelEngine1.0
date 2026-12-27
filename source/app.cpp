@@ -2,9 +2,13 @@
 
 
 
+// hint to use discrete GPU when possible.
+extern "C"
+{
+    __declspec(dllexport) unsigned long NvOptimusEnablement = 1;
 
-// TODO : switching to discrete GPU seems to be more work then it seems
-
+    __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
 
 internal void FramebufferResizeCallback(GLFWwindow* window, int width, int height)
 {
@@ -104,6 +108,19 @@ bool App::Init()
         GLFW_CURSOR,
         GLFW_CURSOR_DISABLED
     );
+
+    std::cout << "OpenGL Vendor: "
+        << glGetString(GL_VENDOR) << '\n';
+
+    std::cout << "GPU Renderer: "
+        << glGetString(GL_RENDERER) << '\n';
+
+    std::cout << "OpenGL Version: "
+        << glGetString(GL_VERSION) << '\n';
+
+    std::cout << "GLSL Version: "
+        << glGetString(GL_SHADING_LANGUAGE_VERSION) << '\n';
+
 
     // framebuffer
     int fbwidth, fbheight;

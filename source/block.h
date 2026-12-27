@@ -170,11 +170,12 @@ private:
 */
 
 
-#define DEFAULT_CHUNK_LENGTH 16  //x
-#define DEFAULT_CHUNK_BREADTH 16  //z
-#define DEFAULT_CHUNK_HEIGHT 70  //y
-#define DEFAULT_TERRAIN_HEIGHT_LIMIT 60
+#define DEFAULT_CHUNK_LENGTH 24  //x
+#define DEFAULT_CHUNK_BREADTH 24  //z
+#define DEFAULT_CHUNK_HEIGHT 50  //y
+#define DEFAULT_TERRAIN_HEIGHT_LIMIT 40
 #define DEFAULT_SEA_LEVEL 30
+#define DEFAULT_STONE_LEVEL 20
 
 
 #define CALC_CHUNK_SIZE(X,Y,Z) ((X) * (Y) * (Z))
@@ -337,7 +338,7 @@ private:
 	std::unordered_map<glm::vec2, ChunkId,Vec2Hash> _activeChunkMap;
 	
 	// can be made config var:-
-	const int _renderDistanceInChunks{ 3 };
+	const int _renderDistanceInChunks{ 4 };
 	size_t _totalChunkCount{1};
 
 	
